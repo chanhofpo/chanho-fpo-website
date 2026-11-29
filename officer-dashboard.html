@@ -381,7 +381,9 @@ tr:nth-child(even) td{background:#fafcfd}
         </div>
         <div><label>Title *</label><input id="cbmsUpdateTitle" placeholder="जैसे: सरसों बीज वितरण कार्यक्रम" required></div>
         <div class="form-span-2"><label>Description</label><textarea id="cbmsUpdateDescription" placeholder="कार्यक्रम/सफलता की संक्षिप्त जानकारी..."></textarea></div>
-        <div><label>Photo (Story ke liye; Notice optional)</label><input id="cbmsUpdatePhoto" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></div>
+        <div class="form-span-2"><div style="padding:10px 12px;background:#f2f8fc;border:1px dashed #b9cfdd;border-radius:6px;color:#667085;font-size:12px">
+          📌 <b>Notice / सूचना में फोटो नहीं जोड़ी जाएगी।</b> FPO गतिविधि की फोटो और उसके साथ caption डालने के लिए बाईं तरफ <b>📸 Photo Gallery</b> menu का उपयोग करें।
+        </div></div>
         <div><label>Status</label><select id="cbmsUpdatePublished"><option value="true">Publish on Website</option><option value="false">Save as Draft</option></select></div>
       </div>
       <div style="margin-top:12px"><button class="primary-btn" id="cbmsUpdatePublishBtn" type="submit">📤 Publish Update</button></div>
@@ -4084,21 +4086,10 @@ async function cbmsPublishWebsiteUpdate(){
   const category=document.getElementById("cbmsUpdateCategory").value;
   const description=document.getElementById("cbmsUpdateDescription").value.trim();
   const published=document.getElementById("cbmsUpdatePublished").value==="true";
-  const file=document.getElementById("cbmsUpdatePhoto").files[0];
   if(!title){showError("Title required.");return;}
-  btn.disabled=true;btn.textContent="Uploading...";
+  btn.disabled=true;btn.textContent="Publishing...";
   try{
     const {data:s,error:sErr}=await db.auth.getSession(); if(sErr||!s?.session) throw new Error("Officer session expired.");
-    let image_url=null;
-    if(file){
-      if(!file.type.startsWith("image/")) throw new Error("Only image file allowed.");
-      if(file.size>10*1024*1024) throw new Error("Photo 10 MB se chhoti honi chahiye.");
-      const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
-      const path="updates/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"-"+safe;
-      const {error:uErr}=await db.storage.from("website-updates").upload(path,file,{cacheControl:"3600",upsert:false});
-      if(uErr) throw uErr;
-      image_url=db.storage.from("website-updates").getPublicUrl(path).data.publicUrl;
-    }
     if(!currentOfficer || String(currentOfficer.status || "").toLowerCase() !== "active"){
       throw new Error("Sirf Active Officer update publish kar sakta hai.");
     }
@@ -4106,9 +4097,9 @@ async function cbmsPublishWebsiteUpdate(){
     const {error:iErr}=await db.from("website_updates").insert({
       title,
       category,
-      content_type:document.getElementById("cbmsUpdateType").value,
+      content_type:"notice",
       description:description||null,
-      image_url,
+      image_url:null,
       published,
       published_at: published ? now : null
     });
