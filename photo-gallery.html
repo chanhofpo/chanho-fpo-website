@@ -80,7 +80,7 @@ const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const categoryNames={"seed-distribution":"Seed Distribution","success-story":"Success Story","training":"Training","field-visit":"Field Visit","farmer-meeting":"Farmer Meeting","crop-harvest":"Crop / Harvest","other":"Other"};
 let allPhotos=[];
 async function loadPhotos(){
- const {data,error}=await db.from("website_updates").select("title,description,image_url,category,published_at").eq("content_type","gallery").eq("published",true).order("published_at",{ascending:false}).limit(200);
+ const {data,error}=await db.from("website_updates").select("title,description,image_url,category,published_at").in("content_type",["gallery","story"]).eq("published",true).order("published_at",{ascending:false}).limit(200);
  if(error){document.getElementById("gallery").innerHTML='<div class="empty">Gallery load nahi ho payi. Kripya baad mein try karein.</div>';return;}
  allPhotos=(data||[]).map(x=>({url:x.image_url,cat:x.category||"other",caption:x.description||x.title||"",created_at:x.published_at||""}));
  render("all");
