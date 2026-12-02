@@ -1976,10 +1976,13 @@ async function openFarmerIdCard(){
 <title>Farmer ID Card - ${safeReg}</title>
 <style>
 *{box-sizing:border-box}
-@page{size:85.6mm 54mm;margin:0}
-html,body{margin:0;padding:0;width:85.6mm;background:#fff;font-family:Arial,Helvetica,sans-serif;color:#17211b}
-.id-card{width:85.6mm;height:54mm;overflow:hidden;position:relative;border:.45mm solid #08713a;border-radius:2.2mm;background:linear-gradient(115deg,#f7fff8 0%,#fff 58%,#eaf8ed 100%);page-break-after:always}
-.id-card.back-card{page-break-after:auto}
+@page{size:A4 landscape;margin:0}
+html,body{margin:0;padding:0;width:297mm;height:210mm;background:#fff;font-family:Arial,Helvetica,sans-serif;color:#17211b}
+.toolbar{height:18mm;display:flex;align-items:center;justify-content:center;gap:5mm;font:14px Arial,sans-serif}
+.download-btn{border:0;border-radius:7px;background:#08713a;color:#fff;font-weight:700;padding:10px 22px;font-size:14px;cursor:pointer}
+.help{font-size:12px;color:#444}
+.sheet{width:297mm;height:192mm;display:flex;align-items:center;justify-content:center;gap:12mm;padding:5mm}
+.id-card{width:85.6mm;height:54mm;flex:none;overflow:hidden;position:relative;border:.45mm solid #08713a;border-radius:2.2mm;background:linear-gradient(115deg,#f7fff8 0%,#fff 58%,#eaf8ed 100%);break-inside:avoid}
 .top{height:12mm;background:linear-gradient(90deg,#08713a,#d6b72c,#08713a);color:#fff;display:grid;grid-template-columns:12mm 1fr 12mm;align-items:center;text-align:center;padding:1mm 2mm;gap:1mm}
 .top-logo{width:10mm;height:10mm;object-fit:contain;background:#fff;border-radius:50%;padding:.4mm}
 .top strong{font-size:2.8mm;line-height:1.08}
@@ -1998,10 +2001,21 @@ html,body{margin:0;padding:0;width:85.6mm;background:#fff;font-family:Arial,Helv
 .address strong{color:#173b68}
 .qr-wrap{text-align:center;font-size:1.9mm;color:#164b2c;font-weight:700}
 .qr-wrap img{width:21mm;height:21mm;object-fit:contain;background:#fff;border:.35mm solid #b8cdbd;padding:.5mm}
-@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}.screen-only{display:none!important}}
+@media print{
+  @page{size:A4 landscape;margin:0}
+  html,body{width:297mm;height:210mm;overflow:hidden}
+  .toolbar{display:none!important}
+  .sheet{width:297mm;height:210mm;padding:0;gap:12mm}
+  body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style>
 </head>
 <body>
+<div class="toolbar">
+  <button class="download-btn" onclick="window.print()">⬇ Download / Save Farmer ID Card as PDF</button>
+  <span class="help">Front और Back एक ही A4 पेज पर अगल-बगल हैं।</span>
+</div>
+<main class="sheet">
 <section class="id-card">
   <header class="top"><img class="top-logo" src="https://chanhofpo.github.io/chanho-fpo-website/logo.png" alt="CBMS FPO Logo"><strong>Chanho Birsa Munda Sangathan<br>Producer Company Limited<small>(C.B.M.S.P.C.L.)</small></strong><span></span></header>
   <div class="card-title">FPO FARMER ID CARD</div>
@@ -2028,20 +2042,16 @@ html,body{margin:0;padding:0;width:85.6mm;background:#fff;font-family:Arial,Helv
   </div>
   <div class="reg">Farmer Registration No.: <span>${safeReg}</span></div>
 </section>
-<div style="font:12px Arial;text-align:center;padding:8px" class="screen-only">Print / Save as PDF • Front and back are separate card-size pages</div>
-
+</main>
+<script>
+const logoImgs=[...document.querySelectorAll(".top-logo")];
+logoImgs.forEach(img=>{img.onerror=()=>{img.style.display="none"};});
+</script>
 </body>
 </html>`);
 
     printWindow.document.close();
-    setTimeout(() => {
-        try {
-            printWindow.focus();
-            printWindow.print();
-        } catch (printError) {
-            console.error("Farmer ID print error:", printError);
-        }
-    }, 800);
+    printWindow.focus();
 }
 
 
