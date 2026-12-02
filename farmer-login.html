@@ -517,7 +517,29 @@ async function checkStatus(){
         }
 
 
-        currentFarmerData = data;
+        // Fetch DOB and gender only after registration number + mobile are verified.
+        let profileExtras = {};
+        try {
+            const { data: profileRow, error: profileError } = await db
+                .from("farmers")
+                .select("date_of_birth, gender")
+                .eq("registration_no", registrationNo)
+                .eq("mobile", mobile)
+                .maybeSingle();
+
+            if (!profileError && profileRow) {
+                profileExtras = {
+                    date_of_birth: profileRow.date_of_birth || data.date_of_birth || data.dob || null,
+                    gender: profileRow.gender || data.gender || null
+                };
+            } else if (profileError) {
+                console.warn("Optional DOB/Gender lookup unavailable:", profileError.message);
+            }
+        } catch (profileFetchError) {
+            console.warn("Optional DOB/Gender lookup failed:", profileFetchError);
+        }
+
+        currentFarmerData = { ...data, ...profileExtras };
 
 
         document.getElementById("r_registration").textContent =
@@ -1920,10 +1942,9 @@ async function openFarmerIdCard(){
     }
 
     const photoUrl = await getStorageSecureUrl(farmer.photo_url);
-    const dobValue = farmer.date_of_birth
-        ? formatReceiptDate(farmer.date_of_birth)
-        : "-";
-    const genderValue = farmer.gender || "-";
+    const rawDob = farmer.date_of_birth || farmer.dob || farmer.dob_date || "";
+    const dobValue = rawDob ? formatReceiptDate(rawDob) : "Not provided in farmer record";
+    const genderValue = farmer.gender || farmer.sex || "Not provided in farmer record";
     const registrationNo = farmer.registration_no || "-";
 
     const addressParts = [
@@ -1988,6 +2009,7 @@ html,body{margin:0;padding:0;width:297mm;height:210mm;background:#fff;font-famil
 .top strong{font-size:2.8mm;line-height:1.08}
 .top small{display:block;font-size:1.65mm;margin-top:.4mm}
 .card-title{position:absolute;top:12.7mm;left:2mm;right:2mm;text-align:center;color:#075b2d;font-weight:800;font-size:2.8mm;letter-spacing:.15mm}
+.slogan,.bottom-slogan{display:none!important}
 .front-content{position:absolute;top:17mm;left:2mm;right:2mm;bottom:8mm;display:grid;grid-template-columns:19mm 1fr;gap:2mm}
 .photo{width:18mm;height:25mm;border:.45mm solid #08713a;border-radius:1.2mm;object-fit:cover;background:#eaf3ee}
 .photo-placeholder{width:18mm;height:25mm;border:.4mm dashed #8aa998;display:flex;align-items:center;justify-content:center;text-align:center;font-size:2.2mm;color:#456}
