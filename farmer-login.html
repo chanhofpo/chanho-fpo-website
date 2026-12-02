@@ -2029,11 +2029,19 @@ html,body{margin:0;padding:0;width:85.6mm;background:#fff;font-family:Arial,Helv
   <div class="reg">Farmer Registration No.: <span>${safeReg}</span></div>
 </section>
 <div style="font:12px Arial;text-align:center;padding:8px" class="screen-only">Print / Save as PDF • Front and back are separate card-size pages</div>
-<script>window.onload=()=>{setTimeout(()=>window.print(),500)};</script>
+
 </body>
 </html>`);
 
     printWindow.document.close();
+    setTimeout(() => {
+        try {
+            printWindow.focus();
+            printWindow.print();
+        } catch (printError) {
+            console.error("Farmer ID print error:", printError);
+        }
+    }, 800);
 }
 
 
