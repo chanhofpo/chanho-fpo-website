@@ -161,6 +161,13 @@ tr:nth-child(even) td{background:#fafcfd}
 .cbms-dir-status.active{color:#166534}.cbms-dir-status.inactive{color:#a16207}
 @media(max-width:1100px){.cbms-dir-filters{grid-template-columns:repeat(2,1fr)}.cbms-dir-cards{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:600px){.cbms-dir-filters,.cbms-dir-cards{grid-template-columns:1fr}}
+
+<style>
+.officer-farmer-edit-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.officer-farmer-edit-grid .full{grid-column:1/-1}
+.officer-farmer-edit-note{background:#fff8e1;border:1px solid #f3d37a;color:#795700;padding:9px 11px;border-radius:5px;font-size:11px;line-height:1.45;margin-bottom:12px}
+@media(max-width:720px){.officer-farmer-edit-grid{grid-template-columns:1fr}.officer-farmer-edit-grid .full{grid-column:auto}}
+</style>
 </style>
 </head>
 <body>
@@ -838,7 +845,48 @@ tr:nth-child(even) td{background:#fafcfd}
 
 <div class="modal" id="profileModal"><div class="modal-box"><span class="close" onclick="closeModal('profileModal')">×</span><h2>Farmer Profile</h2><div id="profileContent"></div></div></div>
 <div class="modal" id="documentModal"><div class="modal-box"><span class="close" onclick="closeModal('documentModal')">×</span><h2>Farmer Documents</h2><div id="documentContent"></div></div></div>
-<div class="modal" id="rejectModal"><div class="modal-box"><span class="close" onclick="closeModal('rejectModal')">×</span><h2>Reject Farmer</h2><p id="rejectFarmerInfo"></p><div class="reject-box"><label>Rejection Reason</label><textarea id="rejectReason" placeholder="Enter rejection reason"></textarea></div><br><button class="reject-btn action-btn" onclick="confirmReject()">Confirm Rejection</button></div></div>
+<div class="modal" id="rejectModal">
+<div class="modal" id="officerFarmerEditModal">
+  <div class="modal-box" style="max-width:980px">
+    <span class="close" onclick="closeOfficerFarmerEdit()">×</span>
+    <h2>Edit Farmer Application</h2>
+    <div class="officer-farmer-edit-note">
+      Officer yahan Farmer Application ki details correct/update kar sakta hai. Registration No., Status aur Officer decision fields change nahi honge.
+      Save ke baad updated record dobara load hoga.
+    </div>
+    <input id="officerEditFarmerId" type="hidden">
+    <div class="officer-farmer-edit-grid">
+      <div><label>Registration No.</label><input id="officerEditRegNo" class="profile-readonly" readonly></div>
+      <div><label>Name *</label><input id="officerEditName" required></div>
+      <div><label>Father / Husband Name</label><input id="officerEditFather"></div>
+      <div><label>Date of Birth</label><input id="officerEditDob" type="date"></div>
+      <div><label>Gender</label><select id="officerEditGender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></div>
+      <div><label>Mobile *</label><input id="officerEditMobile" maxlength="10" inputmode="numeric"></div>
+      <div><label>Aadhaar *</label><input id="officerEditAadhaar" maxlength="12" inputmode="numeric"></div>
+      <div><label>Category</label><input id="officerEditCategory"></div>
+      <div><label>Block</label><input id="officerEditBlock" class="profile-readonly" readonly></div>
+      <div><label>Panchayat</label><input id="officerEditPanchayat"></div>
+      <div><label>Village</label><input id="officerEditVillage"></div>
+      <div><label>District</label><input id="officerEditDistrict"></div>
+      <div><label>State</label><input id="officerEditState"></div>
+      <div class="full"><label>Full Address</label><textarea id="officerEditAddress"></textarea></div>
+      <div><label>Crop</label><input id="officerEditCrop"></div>
+      <div><label>Land Area</label><input id="officerEditLand"></div>
+      <div><label>Bank Name</label><input id="officerEditBank"></div>
+      <div><label>Bank Branch</label><input id="officerEditBranch"></div>
+      <div><label>Account Number</label><input id="officerEditAccount"></div>
+      <div><label>IFSC Code</label><input id="officerEditIfsc" maxlength="11"></div>
+      <div><label>Payment Mode</label><select id="officerEditPayment"><option value="">Select</option><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Other</option></select></div>
+    </div>
+    <div class="profile-save-row">
+      <button type="button" class="primary-btn" id="officerEditSaveBtn" onclick="saveOfficerFarmerEdit()">Save Changes</button>
+      <button type="button" class="action-btn disabled-btn" onclick="closeOfficerFarmerEdit()">Cancel</button>
+      <span id="officerEditSaveMessage" style="font-size:12px;color:#667085"></span>
+    </div>
+  </div>
+</div>
+
+<div class="modal-box"><span class="close" onclick="closeModal('rejectModal')">×</span><h2>Reject Farmer</h2><p id="rejectFarmerInfo"></p><div class="reject-box"><label>Rejection Reason</label><textarea id="rejectReason" placeholder="Enter rejection reason"></textarea></div><br><button class="reject-btn action-btn" onclick="confirmReject()">Confirm Rejection</button></div></div>
 
 <script>
 
@@ -1945,6 +1993,13 @@ function renderOfficerFarmers(farmers){
                 </td>
 
                 <td>
+                    <button
+                        class="action-btn"
+                        style="background:#f59e0b;color:#fff"
+                        onclick="openOfficerFarmerEditByIndex(${index})"
+                    >
+                        Edit
+                    </button>
                     ${actionHtml}
                 </td>
 
@@ -2296,6 +2351,134 @@ async function openDocumentsByIndex(index){
         "documentModal"
     );
 
+}
+
+
+
+/* =========================
+   OFFICER FARMER EDIT
+========================= */
+
+function officerEditSetValue(id,value){
+    const el=document.getElementById(id);
+    if(!el) return;
+    el.value = el.type === "date"
+        ? String(value ?? "").slice(0,10)
+        : String(value ?? "");
+}
+
+function openOfficerFarmerEditByIndex(index){
+    const farmer = officerFarmers[index];
+    if(!farmer){
+        showError("Farmer record nahi mila. Farmer list Refresh karein.");
+        return;
+    }
+
+    officerEditSetValue("officerEditFarmerId",farmer.id);
+    officerEditSetValue("officerEditRegNo",farmer.registration_no);
+    officerEditSetValue("officerEditName",farmer.name);
+    officerEditSetValue("officerEditFather",farmer.father_name);
+    officerEditSetValue("officerEditDob",farmer.date_of_birth);
+    officerEditSetValue("officerEditGender",farmer.gender);
+    officerEditSetValue("officerEditMobile",farmer.mobile);
+    officerEditSetValue("officerEditAadhaar",farmer.aadhar_number);
+    officerEditSetValue("officerEditCategory",farmer.category);
+    officerEditSetValue("officerEditBlock",farmer.block);
+    officerEditSetValue("officerEditPanchayat",farmer.panchayat);
+    officerEditSetValue("officerEditVillage",farmer.village);
+    officerEditSetValue("officerEditDistrict",farmer.district);
+    officerEditSetValue("officerEditState",farmer.state);
+    officerEditSetValue("officerEditAddress",farmer.address);
+    officerEditSetValue("officerEditCrop",farmer.crop);
+    officerEditSetValue("officerEditLand",farmer.land);
+    officerEditSetValue("officerEditBank",farmer.bank_name);
+    officerEditSetValue("officerEditBranch",farmer.bank_branch);
+    officerEditSetValue("officerEditAccount",farmer.account_number);
+    officerEditSetValue("officerEditIfsc",farmer.ifsc_code);
+    officerEditSetValue("officerEditPayment",farmer.payment_mode);
+
+    const note=document.getElementById("officerEditSaveMessage");
+    if(note) note.textContent="";
+    const btn=document.getElementById("officerEditSaveBtn");
+    if(btn){btn.disabled=false;btn.textContent="Save Changes";}
+    openModal("officerFarmerEditModal");
+}
+
+function closeOfficerFarmerEdit(){
+    closeModal("officerFarmerEditModal");
+}
+
+async function saveOfficerFarmerEdit(){
+    const id=document.getElementById("officerEditFarmerId")?.value.trim();
+    const name=document.getElementById("officerEditName")?.value.trim();
+    const mobile=document.getElementById("officerEditMobile")?.value.trim();
+    const aadhaar=document.getElementById("officerEditAadhaar")?.value.trim();
+    const btn=document.getElementById("officerEditSaveBtn");
+    const note=document.getElementById("officerEditSaveMessage");
+
+    if(!id){
+        showError("Farmer ID nahi mila.");
+        return;
+    }
+    if(!name){
+        showError("Farmer Name bharna zaroori hai.");
+        return;
+    }
+    if(!/^\d{10}$/.test(mobile)){
+        showError("Mobile Number 10 digit ka hona chahiye.");
+        return;
+    }
+    if(!/^\d{12}$/.test(aadhaar)){
+        showError("Aadhaar Number 12 digit ka hona chahiye.");
+        return;
+    }
+
+    const payload={
+        name,
+        father_name:document.getElementById("officerEditFather").value.trim(),
+        date_of_birth:document.getElementById("officerEditDob").value || null,
+        gender:document.getElementById("officerEditGender").value,
+        mobile,
+        aadhar_number:aadhaar,
+        category:document.getElementById("officerEditCategory").value.trim(),
+        panchayat:document.getElementById("officerEditPanchayat").value.trim(),
+        village:document.getElementById("officerEditVillage").value.trim(),
+        district:document.getElementById("officerEditDistrict").value.trim(),
+        state:document.getElementById("officerEditState").value.trim(),
+        address:document.getElementById("officerEditAddress").value.trim(),
+        crop:document.getElementById("officerEditCrop").value.trim(),
+        land:document.getElementById("officerEditLand").value.trim(),
+        bank_name:document.getElementById("officerEditBank").value.trim(),
+        bank_branch:document.getElementById("officerEditBranch").value.trim(),
+        account_number:document.getElementById("officerEditAccount").value.trim(),
+        ifsc_code:document.getElementById("officerEditIfsc").value.trim().toUpperCase(),
+        payment_mode:document.getElementById("officerEditPayment").value
+    };
+
+    if(btn){btn.disabled=true;btn.textContent="Saving...";}
+    if(note) note.textContent="Farmer application update ho raha hai...";
+
+    try{
+        const {data,error}=await db
+            .from("farmer")
+            .update(payload)
+            .eq("id",id)
+            .select("*")
+            .maybeSingle();
+
+        if(error) throw error;
+        if(!data) throw new Error("Farmer record update nahi hua. Officer ko farmer update permission/RLS policy check karni hogi.");
+
+        closeOfficerFarmerEdit();
+        showSuccess("Farmer application successfully updated.");
+        await loadFarmers();
+    }catch(error){
+        console.error("Officer farmer edit:",error);
+        if(note) note.textContent="Update failed.";
+        showError("Farmer application update failed: " + (error.message || String(error)));
+    }finally{
+        if(btn){btn.disabled=false;btn.textContent="Save Changes";}
+    }
 }
 
 
