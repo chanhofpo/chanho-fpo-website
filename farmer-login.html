@@ -210,6 +210,23 @@
         background:#8f6b08;
     }
 
+    .farmer-id-btn{
+        width:100%;
+        padding:12px;
+        margin-top:10px;
+        border:0;
+        border-radius:8px;
+        background:#146c43;
+        color:#fff;
+        font-weight:bold;
+        font-size:16px;
+        cursor:pointer;
+    }
+
+    .farmer-id-btn:hover{
+        background:#0b5132;
+    }
+
     .locked-area{
         display:none;
         margin-top:18px;
@@ -364,6 +381,10 @@
 
             <button class="certificate-btn" onclick="openMembershipCertificate()">
                 🏅 Membership Certificate डाउनलोड / Print करें
+            </button>
+
+            <button class="farmer-id-btn" onclick="openFarmerIdCard()">
+                🪪 Farmer ID Card डाउनलोड / Print करें
             </button>
         </div>
 
@@ -1614,7 +1635,7 @@ body{
 @media print{
 
     @page{
-        size:A4 landscape;
+        size:A4 portrait;
         margin:8mm;
     }
 
@@ -1628,8 +1649,9 @@ body{
     }
 
     .certificate{
+        width:100%;
         max-width:none;
-        min-height:185mm;
+        min-height:0;
     }
 }
 
@@ -1880,6 +1902,140 @@ body{
     printWindow.document.close();
 
 }
+
+
+async function openFarmerIdCard(){
+
+    if(!currentFarmerData){
+        alert("पहले किसान का Status देखें।");
+        return;
+    }
+
+    const farmer = currentFarmerData;
+    const status = String(farmer.status || "").trim().toLowerCase();
+
+    if(status !== "approved"){
+        alert("Farmer ID Card Final Officer Approval के बाद ही उपलब्ध होगा।");
+        return;
+    }
+
+    const photoUrl = await getStorageSecureUrl(farmer.photo_url);
+    const dobValue = farmer.date_of_birth
+        ? formatReceiptDate(farmer.date_of_birth)
+        : "-";
+    const genderValue = farmer.gender || "-";
+    const registrationNo = farmer.registration_no || "-";
+
+    const addressParts = [
+        farmer.address,
+        farmer.village ? "Vill-" + farmer.village : "",
+        farmer.panchayat ? "Panchayat-" + farmer.panchayat : "",
+        farmer.block ? "Block-" + farmer.block : "",
+        farmer.district || "Ranchi",
+        farmer.state || "Jharkhand"
+    ].filter(Boolean);
+
+    const uniqueAddressParts = [...new Set(addressParts.map(x => String(x).trim()).filter(Boolean))];
+    const fullAddress = uniqueAddressParts.length
+        ? uniqueAddressParts.join(", ")
+        : "Address not available";
+
+    const idQrText = [
+        "CBMS FARMER ID",
+        "Registration No: " + registrationNo,
+        "Name: " + (farmer.name || "-"),
+        "Father/Husband: " + (farmer.father_name || "-"),
+        "Date of Birth: " + dobValue,
+        "Gender: " + genderValue,
+        "Address: " + fullAddress,
+        "Mobile: " + (farmer.mobile || "-")
+    ].join("\n");
+
+    const idQrUrl = getQrCodeUrl(idQrText);
+    const printWindow = window.open("", "_blank", "width=900,height=650");
+
+    if(!printWindow){
+        alert("Popup blocked है। Browser में popup allow करके दोबारा कोशिश करें।");
+        return;
+    }
+
+    const safeName = escapeReceiptHtml(farmer.name || "Farmer");
+    const safeFather = escapeReceiptHtml(farmer.father_name || "-");
+    const safeDob = escapeReceiptHtml(dobValue);
+    const safeGender = escapeReceiptHtml(genderValue);
+    const safeAddress = escapeReceiptHtml(fullAddress);
+    const safeMobile = escapeReceiptHtml(farmer.mobile || "-");
+    const safeReg = escapeReceiptHtml(registrationNo);
+
+    printWindow.document.write(`<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Farmer ID Card - ${safeReg}</title>
+<style>
+*{box-sizing:border-box}
+@page{size:85.6mm 54mm;margin:0}
+html,body{margin:0;padding:0;width:85.6mm;background:#fff;font-family:Arial,Helvetica,sans-serif;color:#17211b}
+.id-card{width:85.6mm;height:54mm;overflow:hidden;position:relative;border:.45mm solid #08713a;border-radius:2.2mm;background:linear-gradient(115deg,#f7fff8 0%,#fff 58%,#eaf8ed 100%);page-break-after:always}
+.id-card:last-child{page-break-after:auto}
+.top{height:11mm;background:linear-gradient(90deg,#08713a,#d6b72c,#08713a);color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:1mm 2mm}
+.top strong{font-size:3.05mm;line-height:1.08}
+.top small{display:block;font-size:1.8mm;margin-top:.5mm}
+.card-title{position:absolute;top:11.5mm;left:2mm;right:2mm;text-align:center;color:#075b2d;font-weight:800;font-size:3mm;letter-spacing:.2mm}
+.front-content{position:absolute;top:16mm;left:2mm;right:2mm;bottom:8mm;display:grid;grid-template-columns:21mm 1fr;gap:2mm}
+.photo{width:20mm;height:27mm;border:.45mm solid #08713a;border-radius:1.2mm;object-fit:cover;background:#eaf3ee}
+.photo-placeholder{width:20mm;height:27mm;border:.4mm dashed #8aa998;display:flex;align-items:center;justify-content:center;text-align:center;font-size:2.2mm;color:#456}
+.fields{font-size:2.65mm;line-height:1.45;overflow:hidden}
+.fields div{display:grid;grid-template-columns:24mm 1fr;gap:1mm;margin-bottom:.7mm}
+.fields b{color:#173b68}
+.reg{position:absolute;left:2mm;right:2mm;bottom:1.2mm;height:5.5mm;border-radius:1.4mm;background:#08713a;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:2.75mm;white-space:nowrap}
+.reg span{color:#ffeb49;margin-left:1mm}
+.back-content{position:absolute;top:15mm;left:3mm;right:3mm;bottom:8mm;display:grid;grid-template-columns:1fr 24mm;gap:2mm;align-items:center}
+.address{font-size:2.8mm;line-height:1.4;overflow-wrap:anywhere}
+.address strong{color:#173b68}
+.qr-wrap{text-align:center;font-size:2mm;color:#164b2c;font-weight:700}
+.qr-wrap img{width:21mm;height:21mm;object-fit:contain;background:#fff;border:.35mm solid #b8cdbd;padding:.5mm}
+.slogan{position:absolute;right:2mm;top:11.8mm;color:#08713a;font-size:2mm;font-style:italic;font-weight:700}
+@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<section class="id-card">
+  <header class="top"><strong>Chanho Birsa Munda Sangathan<br>Producer Company Limited<small>(C.B.M.S.P.C.L.)</small></strong></header>
+  <div class="card-title">FPO FARMER ID CARD</div>
+  <div class="front-content">
+    ${photoUrl ? `<img class="photo" src="${escapeReceiptHtml(photoUrl)}" alt="Farmer photo">` : '<div class="photo-placeholder">Photo<br>not available</div>'}
+    <div class="fields">
+      <div><b>Name</b><span>${safeName}</span></div>
+      <div><b>Father / Husband</b><span>${safeFather}</span></div>
+      <div><b>Date of Birth</b><span>${safeDob}</span></div>
+      <div><b>Gender</b><span>${safeGender}</span></div>
+    </div>
+  </div>
+  <div class="reg">Farmer Registration No.: <span>${safeReg}</span></div>
+</section>
+<section class="id-card">
+  <header class="top"><strong>Chanho Birsa Munda Sangathan<br>Producer Company Limited<small>(C.B.M.S.P.C.L.)</small></strong></header>
+  <div class="slogan">Grow Together • Prosper Together</div>
+  <div class="card-title">FARMER ID — VERIFICATION</div>
+  <div class="back-content">
+    <div class="address">
+      <div><strong>Address:</strong> ${safeAddress}</div>
+      <div style="margin-top:2mm"><strong>Mobile No.:</strong> ${safeMobile}</div>
+    </div>
+    <div class="qr-wrap"><img src="${idQrUrl}" alt="Farmer details QR"><div>Scan for Farmer Details</div></div>
+  </div>
+  <div class="reg">Farmer Registration No.: <span>${safeReg}</span></div>
+</section>
+<div style="font:12px Arial;text-align:center;padding:8px" class="screen-only">Print / Save as PDF • Front and back are separate card-size pages</div>
+<script>window.onload=()=>{setTimeout(()=>window.print(),500)};</script>
+</body>
+</html>`);
+
+    printWindow.document.close();
+}
+
 
 </script>
 
