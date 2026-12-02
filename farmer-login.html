@@ -517,29 +517,7 @@ async function checkStatus(){
         }
 
 
-        // Fetch DOB and gender only after registration number + mobile are verified.
-        let profileExtras = {};
-        try {
-            const { data: profileRow, error: profileError } = await db
-                .from("farmers")
-                .select("date_of_birth, gender")
-                .eq("registration_no", registrationNo)
-                .eq("mobile", mobile)
-                .maybeSingle();
-
-            if (!profileError && profileRow) {
-                profileExtras = {
-                    date_of_birth: profileRow.date_of_birth || data.date_of_birth || data.dob || null,
-                    gender: profileRow.gender || data.gender || null
-                };
-            } else if (profileError) {
-                console.warn("Optional DOB/Gender lookup unavailable:", profileError.message);
-            }
-        } catch (profileFetchError) {
-            console.warn("Optional DOB/Gender lookup failed:", profileFetchError);
-        }
-
-        currentFarmerData = { ...data, ...profileExtras };
+        currentFarmerData = data;
 
 
         document.getElementById("r_registration").textContent =
