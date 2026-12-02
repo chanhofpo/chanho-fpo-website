@@ -1978,7 +1978,7 @@ async function openFarmerIdCard(){
 @page{size:85.6mm 54mm;margin:0}
 html,body{margin:0;padding:0;width:85.6mm;background:#fff;font-family:Arial,Helvetica,sans-serif;color:#17211b}
 .id-card{width:85.6mm;height:54mm;overflow:hidden;position:relative;border:.45mm solid #08713a;border-radius:2.2mm;background:linear-gradient(115deg,#f7fff8 0%,#fff 58%,#eaf8ed 100%);page-break-after:always}
-.id-card:last-child{page-break-after:auto}
+.id-card.back-card{page-break-after:auto}
 .top{height:11mm;background:linear-gradient(90deg,#08713a,#d6b72c,#08713a);color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:1mm 2mm}
 .top strong{font-size:3.05mm;line-height:1.08}
 .top small{display:block;font-size:1.8mm;margin-top:.5mm}
@@ -1997,7 +1997,7 @@ html,body{margin:0;padding:0;width:85.6mm;background:#fff;font-family:Arial,Helv
 .qr-wrap{text-align:center;font-size:2mm;color:#164b2c;font-weight:700}
 .qr-wrap img{width:21mm;height:21mm;object-fit:contain;background:#fff;border:.35mm solid #b8cdbd;padding:.5mm}
 .slogan{position:absolute;right:2mm;top:11.8mm;color:#08713a;font-size:2mm;font-style:italic;font-weight:700}
-@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}.screen-only{display:none!important}}
 </style>
 </head>
 <body>
@@ -2015,7 +2015,7 @@ html,body{margin:0;padding:0;width:85.6mm;background:#fff;font-family:Arial,Helv
   </div>
   <div class="reg">Farmer Registration No.: <span>${safeReg}</span></div>
 </section>
-<section class="id-card">
+<section class="id-card back-card">
   <header class="top"><strong>Chanho Birsa Munda Sangathan<br>Producer Company Limited<small>(C.B.M.S.P.C.L.)</small></strong></header>
   <div class="slogan">Grow Together • Prosper Together</div>
   <div class="card-title">FARMER ID — VERIFICATION</div>
