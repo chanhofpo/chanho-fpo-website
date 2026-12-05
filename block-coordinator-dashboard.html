@@ -1256,7 +1256,7 @@ function cbmsStaffDocHTML(r, photo, logo){
  ${row("Full Name",r.name)} ${row("Father / Husband Name",r.father)}
  ${row("Date of Birth",r.dob)} ${row("Gender",r.gender)}
  ${row("Mobile Number",r.mobile)} ${row("Email",r.email)}
- ${row("PAN Number",r.pan)} ${row("Aadhaar (last 4 digits)",cbmsMask(r.aadhaar))}
+ ${row("PAN Number",r.pan)} ${row("Aadhaar Number",String(r.aadhaar || "").replace(/\D/g,"") || "Not provided")}
  ${row("Joining Date",r.joinDate)} ${row("Assigned Block(s)",r.block)}
  ${row("Panchayat",r.panchayat)} ${row("Village",r.village)}
  ${row("Bank",r.bank)} ${row("Bank Account (last 4 digits)",cbmsMask(r.account))}
