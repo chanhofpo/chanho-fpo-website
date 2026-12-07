@@ -514,7 +514,8 @@ button:disabled{
 
 <div class="field">
     <label>IFSC Code *</label>
-    <input type="text" id="ifsc_code" maxlength="11" style="text-transform:uppercase" required>
+    <input type="text" id="ifsc_code" maxlength="11" minlength="11" autocomplete="off" spellcheck="false" style="text-transform:uppercase" placeholder="जैसे SBIN0001234" required>
+    <small id="ifscStatus" aria-live="polite" style="margin-top:6px;color:#64748b;">IFSC डालते ही Bank और Branch अपने आप भरेंगे।</small>
 </div>
 
 </div>
@@ -643,7 +644,75 @@ const utrField = document.getElementById("utrField");
 const utrInput = document.getElementById("utr_number");
 bankSelect.addEventListener("change", function(){ const other = this.value === "Other"; otherBankField.style.display = other ? "flex" : "none"; otherBankInput.required = other; if(!other) otherBankInput.value = ""; });
 paymentModeSelect.addEventListener("change", function(){ const upi = this.value === "UPI"; utrField.style.display = upi ? "flex" : "none"; utrInput.required = upi; if(!upi) utrInput.value = ""; });
+
 function getBankName(){ return bankSelect.value === "Other" ? otherBankInput.value.trim() : bankSelect.value; }
+
+// IFSC lookup: fetch the verified bank and branch when all 11 characters are entered.
+const ifscInput = document.getElementById("ifsc_code");
+const branchInput = document.getElementById("bank_branch");
+const ifscStatus = document.getElementById("ifscStatus");
+let ifscLookupController = null;
+let ifscLookupTimer = null;
+
+function setBankFromIFSC(bankName){
+    const options = Array.from(bankSelect.options);
+    const match = options.find(option =>
+        option.value && option.value !== "Other" &&
+        option.text.trim().toLowerCase() === String(bankName || "").trim().toLowerCase()
+    );
+    if(match){
+        bankSelect.value = match.value;
+        otherBankField.style.display = "none";
+        otherBankInput.required = false;
+        otherBankInput.value = "";
+    }else{
+        bankSelect.value = "Other";
+        otherBankField.style.display = "flex";
+        otherBankInput.required = true;
+        otherBankInput.value = bankName || "";
+    }
+}
+
+ifscInput.addEventListener("input", function(){
+    this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0,11);
+    clearTimeout(ifscLookupTimer);
+    if(ifscLookupController) ifscLookupController.abort();
+    branchInput.value = "";
+    if(this.value.length < 11){
+        ifscStatus.textContent = this.value.length ? "IFSC Code के 11 characters पूरे करें।" : "IFSC डालते ही Bank और Branch अपने आप भरेंगे।";
+        ifscStatus.style.color = "#64748b";
+        return;
+    }
+    if(!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(this.value)){
+        ifscStatus.textContent = "IFSC Code का format सही नहीं है। कृपया जाँचें।";
+        ifscStatus.style.color = "#b91c1c";
+        return;
+    }
+    const enteredIFSC = this.value;
+    ifscStatus.textContent = "Bank और Branch खोजे जा रहे हैं...";
+    ifscStatus.style.color = "#1d4ed8";
+    ifscLookupTimer = setTimeout(async function(){
+        const controller = new AbortController();
+        ifscLookupController = controller;
+        try{
+            const response = await fetch("https://ifsc.razorpay.com/" + encodeURIComponent(enteredIFSC), {signal:controller.signal});
+            if(!response.ok) throw new Error("IFSC record नहीं मिला");
+            const details = await response.json();
+            if(ifscInput.value !== enteredIFSC) return;
+            if(!details.BANK || !details.BRANCH) throw new Error("Bank/Branch details उपलब्ध नहीं हैं");
+            setBankFromIFSC(details.BANK);
+            branchInput.value = details.BRANCH;
+            ifscStatus.textContent = "✓ " + details.BANK + " — " + details.BRANCH;
+            ifscStatus.style.color = "#15803d";
+        }catch(error){
+            if(error.name === "AbortError") return;
+            if(ifscInput.value !== enteredIFSC) return;
+            ifscStatus.textContent = "IFSC की जानकारी नहीं मिली। Code जाँचें; जरूरत पड़ने पर Bank और Branch manually भरें।";
+            ifscStatus.style.color = "#b91c1c";
+        }
+    }, 350);
+});
+
 
 const AREA_DATA = {
 
