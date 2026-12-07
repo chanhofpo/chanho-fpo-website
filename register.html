@@ -500,6 +500,11 @@ button:disabled{
         <option value="">Select Bank</option><option>State Bank of India</option><option>Bank of India</option><option>Punjab National Bank</option><option>Canara Bank</option><option>Union Bank of India</option><option>Indian Bank</option><option>Bank of Baroda</option><option>Jharkhand Rajya Gramin Bank</option><option>UCO Bank</option><option>HDFC Bank</option><option>ICICI Bank</option><option>Axis Bank</option><option value="Other">Other</option>
     </select>
 </div>
+<div class="field">
+    <label>IFSC Code *</label>
+    <input type="text" id="ifsc_code" maxlength="11" minlength="11" autocomplete="off" spellcheck="false" style="text-transform:uppercase" placeholder="जैसे SBIN0001234" required>
+    <small id="ifscStatus" aria-live="polite" style="margin-top:6px;color:#64748b;">IFSC डालते ही Bank और Branch अपने आप भरेंगे।</small>
+</div>
 <div class="field" id="otherBankField" style="display:none;"><label>Other Bank Name *</label><input type="text" id="bank_name_other" placeholder="बैंक का नाम लिखें"></div>
 
 <div class="field">
@@ -512,11 +517,7 @@ button:disabled{
     <input type="text" id="account_number" inputmode="numeric" required>
 </div>
 
-<div class="field">
-    <label>IFSC Code *</label>
-    <input type="text" id="ifsc_code" maxlength="11" minlength="11" autocomplete="off" spellcheck="false" style="text-transform:uppercase" placeholder="जैसे SBIN0001234" required>
-    <small id="ifscStatus" aria-live="polite" style="margin-top:6px;color:#64748b;">IFSC डालते ही Bank और Branch अपने आप भरेंगे।</small>
-</div>
+
 
 </div>
 
