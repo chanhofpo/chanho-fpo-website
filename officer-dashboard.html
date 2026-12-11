@@ -3134,6 +3134,27 @@ async function saveOfficerProfile(){
 ========================= */
 
 let cbmsAccountantIfscTimer = null;
+
+/* Read the complete location master in pages. Supabase's default response
+   limit can otherwise silently hide records after the first page. Match
+   block/panchayat/status case-insensitively to tolerate legacy formatting. */
+async function cbmsAccountantGetLocationRows(){
+    const rows = [];
+    const pageSize = 1000;
+    for(let from = 0; ; from += pageSize){
+        const {data,error} = await db.from("location_master")
+            .select("block,panchayat,village,status")
+            .range(from, from + pageSize - 1);
+        if(error) throw error;
+        const page = data || [];
+        rows.push(...page);
+        if(page.length < pageSize) break;
+    }
+    return rows.filter(row => !row.status || String(row.status).trim().toLowerCase() === "active");
+}
+function cbmsAccountantNormalizeLocation(value){
+    return String(value || "").trim().replace(/\\s+/g," ").toLocaleLowerCase("en");
+}
 async function cbmsAccountantLoadPanchayats(){
     const block = document.getElementById("adminBlock")?.value || "";
     const p = document.getElementById("adminPanchayat");
@@ -3142,9 +3163,19 @@ async function cbmsAccountantLoadPanchayats(){
     p.replaceChildren(new Option("Select Panchayat",""));
     v.replaceChildren(new Option("Select Village",""));
     if(!block) return;
-    const {data,error} = await db.from("location_master").select("panchayat").eq("block",block).eq("status","Active");
-    if(error){ console.error("Accountant panchayat list:",error); showError("Panchayat list load nahi ho payi."); return; }
-    [...new Set((data||[]).map(x=>x.panchayat).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"en")).forEach(n=>p.add(new Option(n,n)));
+    try{
+        const rows = await cbmsAccountantGetLocationRows();
+        const key = cbmsAccountantNormalizeLocation(block);
+        const names = [...new Set(rows
+            .filter(row => cbmsAccountantNormalizeLocation(row.block) === key)
+            .map(row => String(row.panchayat || "").trim())
+            .filter(Boolean))].sort((a,b)=>a.localeCompare(b,"en"));
+        names.forEach(name => p.add(new Option(name,name)));
+        if(!names.length) showError("Is block ki Panchayat location_master mein nahi mili. Supabase location data import karna baki hai.");
+    }catch(error){
+        console.error("Accountant panchayat list:",error);
+        showError("Panchayat list load nahi ho payi: " + (error.message || error));
+    }
 }
 async function cbmsAccountantLoadVillages(){
     const block = document.getElementById("adminBlock")?.value || "";
@@ -3153,9 +3184,21 @@ async function cbmsAccountantLoadVillages(){
     if(!v) return;
     v.replaceChildren(new Option("Select Village",""));
     if(!block || !panchayat) return;
-    const {data,error} = await db.from("location_master").select("village").eq("block",block).eq("panchayat",panchayat).eq("status","Active");
-    if(error){ console.error("Accountant village list:",error); showError("Village list load nahi ho payi."); return; }
-    [...new Set((data||[]).map(x=>x.village).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"en")).forEach(n=>v.add(new Option(n,n)));
+    try{
+        const rows = await cbmsAccountantGetLocationRows();
+        const blockKey = cbmsAccountantNormalizeLocation(block);
+        const panchayatKey = cbmsAccountantNormalizeLocation(panchayat);
+        const names = [...new Set(rows
+            .filter(row => cbmsAccountantNormalizeLocation(row.block) === blockKey &&
+                           cbmsAccountantNormalizeLocation(row.panchayat) === panchayatKey)
+            .map(row => String(row.village || "").trim())
+            .filter(Boolean))].sort((a,b)=>a.localeCompare(b,"en"));
+        names.forEach(name => v.add(new Option(name,name)));
+        if(!names.length) showError("Is Panchayat ke Village location_master mein nahi mile. Supabase location data import karna baki hai.");
+    }catch(error){
+        console.error("Accountant village list:",error);
+        showError("Village list load nahi ho payi: " + (error.message || error));
+    }
 }
 function cbmsAccountantIfscLookupDebounced(){
     clearTimeout(cbmsAccountantIfscTimer);
