@@ -461,9 +461,9 @@ tr:nth-child(even) td{background:#fafcfd}
           <div><label>PAN Number *</label><input id="adminPan" maxlength="10" placeholder="ABCDE1234F" style="text-transform:uppercase" required></div>
           <div><label>Designation</label><select id="adminDesignation" required><option value="Accountant" selected>Accountant</option></select></div>
           <div><label>Joining Date</label><input type="date" id="adminJoiningDate"></div>
-          <div><label>Village</label><input id="adminVillage"></div>
-          <div><label>Panchayat</label><input id="adminPanchayat"></div>
-          <div><label>Block</label><select id="adminBlock"><option value="">Select Block</option><option value="Chanho">Chanho</option><option value="Mandar">Mandar</option></select></div>
+          <div><label>Block *</label><select id="adminBlock" required onchange="cbmsAccountantLoadPanchayats()"><option value="">Select Block</option><option>Angara</option><option>Bero</option><option>Bundu</option><option>Burmu</option><option>Chanho</option><option>Khelari</option><option>Kanke</option><option>Itki</option><option>Lapung</option><option>Mandar</option><option>Namkum</option><option>Ormanjhi</option><option>Rahe</option><option>Ratu</option><option>Silli</option><option>Sonahatu</option><option>Tamar</option><option>Nagri</option></select></div>
+          <div><label>Panchayat</label><select id="adminPanchayat" onchange="cbmsAccountantLoadVillages()"><option value="">Select Panchayat</option></select></div>
+          <div><label>Village</label><select id="adminVillage"><option value="">Select Village</option></select></div>
           <div><label>District</label><input id="adminDistrict" value="Ranchi" readonly></div>
           <div><label>State</label><input id="adminState" value="Jharkhand" readonly></div>
           <div><label>Status</label><select id="adminStatus"><option value="Active">Active</option><option value="Inactive">Inactive</option></select></div>
@@ -472,11 +472,10 @@ tr:nth-child(even) td{background:#fafcfd}
 
         <h3 style="color:var(--blue3);margin:20px 0 10px">Bank Details</h3>
         <div class="form-grid">
-          <div><label>Bank Name</label><input id="adminBankName"></div>
-          <div><label>Bank Branch</label><input id="adminBankBranch"></div>
+          <div><label>Bank Name</label><select id="adminBankName"><option value="">Select Bank</option><option>State Bank of India</option><option>Bank of India</option><option>Canara Bank</option><option>Punjab National Bank</option><option>Union Bank of India</option><option>Central Bank of India</option><option>Indian Bank</option><option>UCO Bank</option><option>Bank of Baroda</option><option>HDFC Bank</option><option>ICICI Bank</option><option>Axis Bank</option><option>Other</option></select></div>
+          <div><label>Bank Branch</label><input id="adminBankBranch" readonly></div>
           <div><label>Account Number</label><input id="adminAccountNumber"></div>
-          <div><label>IFSC Code</label><input id="adminIfsc" style="text-transform:uppercase"></div>
-          <div><label>Payment Mode</label><select id="adminPaymentMode"><option value="">Select</option><option>Bank Transfer</option><option>UPI</option><option>Cash</option></select></div>
+          <div><label>IFSC Code</label><input id="adminIfsc" maxlength="11" autocomplete="off" style="text-transform:uppercase" oninput="cbmsAccountantIfscLookupDebounced()"><small id="adminIfscStatus" class="section-note" aria-live="polite"></small></div>
         </div>
 
         <h3 style="color:var(--blue3);margin:20px 0 10px">Qualification & Experience</h3>
@@ -3134,6 +3133,59 @@ async function saveOfficerProfile(){
    ACCOUNTANT + BLOCK COORDINATOR REGISTRATION
 ========================= */
 
+let cbmsAccountantIfscTimer = null;
+async function cbmsAccountantLoadPanchayats(){
+    const block = document.getElementById("adminBlock")?.value || "";
+    const p = document.getElementById("adminPanchayat");
+    const v = document.getElementById("adminVillage");
+    if(!p || !v) return;
+    p.replaceChildren(new Option("Select Panchayat",""));
+    v.replaceChildren(new Option("Select Village",""));
+    if(!block) return;
+    const {data,error} = await db.from("location_master").select("panchayat").eq("block",block).eq("status","Active");
+    if(error){ console.error("Accountant panchayat list:",error); showError("Panchayat list load nahi ho payi."); return; }
+    [...new Set((data||[]).map(x=>x.panchayat).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"en")).forEach(n=>p.add(new Option(n,n)));
+}
+async function cbmsAccountantLoadVillages(){
+    const block = document.getElementById("adminBlock")?.value || "";
+    const panchayat = document.getElementById("adminPanchayat")?.value || "";
+    const v = document.getElementById("adminVillage");
+    if(!v) return;
+    v.replaceChildren(new Option("Select Village",""));
+    if(!block || !panchayat) return;
+    const {data,error} = await db.from("location_master").select("village").eq("block",block).eq("panchayat",panchayat).eq("status","Active");
+    if(error){ console.error("Accountant village list:",error); showError("Village list load nahi ho payi."); return; }
+    [...new Set((data||[]).map(x=>x.village).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"en")).forEach(n=>v.add(new Option(n,n)));
+}
+function cbmsAccountantIfscLookupDebounced(){
+    clearTimeout(cbmsAccountantIfscTimer);
+    const field=document.getElementById("adminIfsc");
+    const status=document.getElementById("adminIfscStatus");
+    const code=(field?.value||"").trim().toUpperCase();
+    if(field) field.value=code;
+    if(status) status.textContent="";
+    if(code.length===11) cbmsAccountantIfscLookup();
+}
+async function cbmsAccountantIfscLookup(){
+    const code=(document.getElementById("adminIfsc")?.value||"").trim().toUpperCase();
+    const bank=document.getElementById("adminBankName");
+    const branch=document.getElementById("adminBankBranch");
+    const status=document.getElementById("adminIfscStatus");
+    if(!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(code)){ if(status) status.textContent="Valid 11-character IFSC enter karein."; return; }
+    if(status) status.textContent="IFSC details loading...";
+    try{
+        const response=await fetch("https://ifsc.razorpay.com/"+encodeURIComponent(code));
+        if(!response.ok) throw new Error("IFSC not found");
+        const info=await response.json();
+        if(bank){
+            const match=[...bank.options].find(o=>o.value.toLowerCase()===String(info.BANK||"").toLowerCase() || o.text.toLowerCase()===String(info.BANK||"").toLowerCase());
+            if(match) bank.value=match.value; else { let other=[...bank.options].find(o=>o.value==="Other"); if(other) bank.value="Other"; }
+        }
+        if(branch) branch.value=[info.BRANCH,info.CENTRE,info.DISTRICT].filter(Boolean).join(", ");
+        if(status) status.textContent="Bank details verified from IFSC.";
+    }catch(e){ if(status) status.textContent="IFSC details nahi mile. Code check karein."; console.warn("IFSC lookup:",e); }
+}
+
 async function uploadStaffFile(file, folder, rootFolder){
     if(!file) return null;
 
@@ -3249,7 +3301,6 @@ async function registerStaff(){
             bank_branch:document.getElementById("adminBankBranch").value.trim() || null,
             account_number:document.getElementById("adminAccountNumber").value.trim() || null,
             ifsc_code:document.getElementById("adminIfsc").value.trim().toUpperCase() || null,
-            payment_mode:document.getElementById("adminPaymentMode").value || null,
             qualification:document.getElementById("adminQualification").value.trim() || null,
             other_qualification:document.getElementById("adminOtherQualification").value.trim() || null,
             experience:document.getElementById("adminExperience").value.trim() || null,
