@@ -3153,7 +3153,7 @@ async function cbmsAccountantGetLocationRows(){
     return rows.filter(row => !row.status || String(row.status).trim().toLowerCase() === "active");
 }
 function cbmsAccountantNormalizeLocation(value){
-    return String(value || "").trim().replace(/\\s+/g," ").toLocaleLowerCase("en");
+    return String(value || "").trim().replace(/\s+/g," ").toLocaleLowerCase("en");
 }
 async function cbmsAccountantLoadPanchayats(){
     const block = document.getElementById("adminBlock")?.value || "";
