@@ -626,7 +626,7 @@ const form =
 document.getElementById("farmerForm");
 
 const joiningDateInput = document.getElementById("joining_date");
-if(joiningDateInput) joiningDateInput.value = new Date().toLocaleDateString("en-CA");
+if(joiningDateInput){ const d=new Date(); joiningDateInput.value=[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-"); }
 
 const submitBtn =
 document.getElementById("submitBtn");
@@ -1115,7 +1115,8 @@ function validateRegistrationBeforePreview(){
 
     const joiningDate = getValue("joining_date");
     if(!joiningDate || Number.isNaN(Date.parse(joiningDate))){ throw new Error("Joining Date चुनना जरूरी है।"); }
-    if(joiningDate > new Date().toISOString().slice(0,10)){ throw new Error("Joining Date भविष्य की नहीं हो सकती।"); }
+    const today = new Date(); const localToday = [today.getFullYear(),String(today.getMonth()+1).padStart(2,"0"),String(today.getDate()).padStart(2,"0")].join("-");
+    if(joiningDate > localToday){ throw new Error("Joining Date भविष्य की नहीं हो सकती।"); }
 
     const aadhar = getValue("aadhar_number");
     if(!/^[0-9]{12}$/.test(aadhar)){
