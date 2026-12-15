@@ -437,6 +437,7 @@ async function loadFarmers() {
             land_record_url,
             admin_id,
             registered_at,
+            joining_date,
             admin_verified_at,
             admin_verified_by,
             admin_rejection_reason,
@@ -682,6 +683,8 @@ function renderFarmers(farmers) {
 
                     <th>Status</th>
 
+                    <th>Joining Date</th>
+
                     <th>Registered</th>
 
                     <th>Actions</th>
@@ -757,6 +760,10 @@ function renderFarmers(farmers) {
                     ${farmer.duplicate_warning
                         ? `<div class="dup-warning">⚠ Duplicate data review</div>`
                         : ""}
+                </td>
+
+                <td>
+                    ${formatDate(farmer.joining_date)}
                 </td>
 
                 <td>
@@ -1038,6 +1045,9 @@ function getExcelData(farmers) {
 
             "Status":
                 f.status || "",
+
+            "Joining Date":
+                formatDownloadDate(f.joining_date),
 
             "Registered At":
                 formatDownloadDate(
@@ -1531,6 +1541,11 @@ function viewFarmer(id) {
                     ${detail(
                         "Date of Birth",
                         farmer.date_of_birth
+                    )}
+
+                    ${detail(
+                        "Joining Date",
+                        farmer.joining_date
                     )}
 
                     ${detail(
