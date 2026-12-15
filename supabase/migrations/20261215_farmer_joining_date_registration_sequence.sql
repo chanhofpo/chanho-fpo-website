@@ -207,3 +207,6 @@ $function$;
 
 
 COMMENT ON COLUMN public.farmer.joining_date IS 'Actual date the farmer joined CBMS FPO; used for year-wise registration number.';
+
+
+NOTIFY pgrst, 'reload schema';
