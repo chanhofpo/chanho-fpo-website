@@ -386,6 +386,12 @@ button:disabled{
 </div>
 
 <div class="field">
+    <label>Joining Date / FPO सदस्यता की तारीख *</label>
+    <input type="date" id="joining_date" required>
+    <small style="margin-top:5px;color:#64748b;">जिस वर्ष किसान FPO से जुड़ा है, उसी वर्ष का Registration Number बनेगा।</small>
+</div>
+
+<div class="field">
     <label>Gender *</label>
     <select id="gender" required>
         <option value="">Select Gender</option>
@@ -618,6 +624,9 @@ createClient(
 
 const form =
 document.getElementById("farmerForm");
+
+const joiningDateInput = document.getElementById("joining_date");
+if(joiningDateInput) joiningDateInput.value = new Date().toLocaleDateString("en-CA");
 
 const submitBtn =
 document.getElementById("submitBtn");
@@ -1026,6 +1035,7 @@ function buildPreview(){
           ${previewField("Farmer Name","name")}
           ${previewField("Father / Husband Name","father_name")}
           ${previewField("Date of Birth","date_of_birth")}
+          ${previewField("Joining Date","joining_date")}
           ${previewField("Gender","gender")}
           ${previewField("Aadhaar Number","aadhar_number")}
           ${previewField("Mobile Number","mobile")}
@@ -1102,6 +1112,10 @@ function validateRegistrationBeforePreview(){
     if(!block || !panchayat || !village){
         throw new Error("Block, Panchayat और Village चुनना जरूरी है।");
     }
+
+    const joiningDate = getValue("joining_date");
+    if(!joiningDate || Number.isNaN(Date.parse(joiningDate))){ throw new Error("Joining Date चुनना जरूरी है।"); }
+    if(joiningDate > new Date().toISOString().slice(0,10)){ throw new Error("Joining Date भविष्य की नहीं हो सकती।"); }
 
     const aadhar = getValue("aadhar_number");
     if(!/^[0-9]{12}$/.test(aadhar)){
@@ -1225,7 +1239,8 @@ async function finalSubmitRegistration(){
             p_form_url:form_url,
             p_land_record_url:land_record_url,
             p_bank_passbook_url:bank_passbook_url,
-            p_utr_number:getValue("payment_mode") === "UPI" ? getValue("utr_number") : null
+            p_utr_number:getValue("payment_mode") === "UPI" ? getValue("utr_number") : null,
+            p_joining_date:getValue("joining_date")
         });
 
         if(error) throw new Error(error.message);
