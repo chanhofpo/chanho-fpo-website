@@ -825,7 +825,7 @@ tr:nth-child(even) td{background:#fafcfd}
         <select id="villageFilter" onchange="applyFilters()"><option value="">All Villages</option></select>
       </div>
     </div>
-    <div class="section"><h2>Farmer Applications</h2><div class="table-wrap"><table><thead><tr><th>Registration No</th><th>Farmer Name</th><th>Mobile</th><th>Aadhaar</th><th>Block</th><th>Panchayat</th><th>Village</th><th>Admin ID</th><th>Status</th><th>Registered At</th><th>Documents</th><th>Action</th></tr></thead><tbody id="farmerTable"></tbody></table></div></div>
+    <div class="section"><h2>Farmer Applications</h2><div class="table-wrap"><table><thead><tr><th>Registration No</th><th>Farmer Name</th><th>Mobile</th><th>Aadhaar</th><th>Block</th><th>Panchayat</th><th>Village</th><th>Admin ID</th><th>Status</th><th>Joining Date</th><th>Registered At</th><th>Documents</th><th>Action</th></tr></thead><tbody id="farmerTable"></tbody></table></div></div>
   </section>
 
   <section id="downloadsPanel" class="portal-panel">
@@ -1971,6 +1971,10 @@ function renderOfficerFarmers(farmers){
                 </td>
 
                 <td>
+                    ${escapeHtml(farmer.joining_date ? new Date(farmer.joining_date + "T00:00:00").toLocaleDateString("en-IN") : "-")}
+                </td>
+
+                <td>
                     ${registered}
                 </td>
 
@@ -2072,6 +2076,11 @@ function openProfileByIndex(index){
             ${profileItem(
                 "Date of Birth",
                 farmer.date_of_birth
+            )}
+
+            ${profileItem(
+                "Joining Date",
+                farmer.joining_date ? new Date(farmer.joining_date + "T00:00:00").toLocaleDateString("en-IN") : "-"
             )}
 
             ${profileItem(
@@ -3665,6 +3674,7 @@ function officerDownloadRows(farmers){
             "Village": f.village || "",
             "Admin ID": f.admin_id || "",
             "Status": f.status || "",
+            "Joining Date": f.joining_date || "",
             "Registered At": f.registered_at ? new Date(f.registered_at).toLocaleString("en-IN") : ""
         };
     });
