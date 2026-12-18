@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Farmer Registration Dashboard | CBMS FPO</title>
+<meta name="description" content="CBMS FPO का पंचायतवार किसान पंजीकरण डैशबोर्ड।">
+<link rel="icon" type="image/png" href="logo.png">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,"Noto Sans Devanagari",sans-serif;background:#f3f7fc;color:#1d2a21;line-height:1.5}
+header{background:#08752f;color:white;padding:15px 5%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header a{color:white;text-decoration:none;font-weight:bold}.brand{display:flex;align-items:center;gap:12px}.brand img{width:54px;height:54px;object-fit:contain;background:white;border-radius:50%;padding:3px}.brand h1{font-size:19px}.brand p{font-size:12px;opacity:.9}
+main{max-width:1150px;margin:30px auto;padding:0 18px}.heading{text-align:center;margin-bottom:22px}.heading h2{color:#214b9b;font-size:27px}.heading p{color:#64748b;font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:25px}.card{background:white;border:1px solid #dce5f0;border-radius:13px;padding:20px;box-shadow:0 4px 14px rgba(22,55,100,.06)}.card span{display:block;color:#64748b;font-size:14px;font-weight:700}.card b{display:block;color:#214b9b;font-size:32px;margin-top:7px}.card.pending b{color:#c17a08}.card.rejected b{color:#c62828}.card.approved b{color:#16834a}
+.blocks{display:grid;grid-template-columns:1fr 1fr;gap:18px}.block{background:#fff;border:1px solid #dbe4f0;border-radius:12px;overflow:hidden;box-shadow:0 4px 14px rgba(22,55,100,.07)}.block-title{background:#214b9b;color:#fff;padding:14px 17px;display:flex;justify-content:space-between;align-items:center;font-weight:800}.block-title b{font-size:23px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:11px 13px;border-bottom:1px solid #edf1f6;text-align:left}th{background:#edf3ff;color:#24477f}td:last-child,th:last-child{text-align:right;font-weight:800}tr:last-child td{border:0}
+.note{text-align:center;color:#64748b;font-size:12px;margin:18px 0}.actions{display:flex;justify-content:center;gap:10px;margin:18px 0 28px}.btn{border:0;border-radius:8px;padding:10px 16px;background:#08752f;color:white;font-weight:bold;text-decoration:none;cursor:pointer}.error{padding:12px;color:#a11;background:#fff0f0;text-align:center}
+@media(max-width:760px){.cards{grid-template-columns:repeat(2,1fr)}.blocks{grid-template-columns:1fr}.heading h2{font-size:22px}}
+@media(max-width:400px){.card{padding:14px}.card b{font-size:27px}.card span{font-size:12px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><img src="logo.png" alt="CBMS FPO Logo"><div><h1>CBMS FPO</h1><p>Farmer Registration Dashboard</p></div></div><a href="index.html">← Home पर वापस जाएँ</a></header>
+<main>
+<div class="heading"><h2>किसान Registration Dashboard</h2><p>Chanho और Mandar का अलग-अलग विवरण • सभी Registration Status शामिल</p></div>
+<div class="cards">
+ <div class="card"><span>Total Farmer Registration</span><b id="total">—</b></div>
+ <div class="card pending"><span>Pending Registration</span><b id="pending">—</b></div>
+ <div class="card approved"><span>Approved Registration</span><b id="approved">—</b></div>
+ <div class="card rejected"><span>Rejected Registration</span><b id="rejected">—</b></div>
+</div>
+<div class="blocks">
+ <section class="block"><div class="block-title"><span>Chanho Block</span><b id="chanhoTotal">—</b></div><table><thead><tr><th>पंचायत</th><th>कुल Registration</th></tr></thead><tbody id="chanhoRows"><tr><td colspan="2">डेटा लोड हो रहा है...</td></tr></tbody></table></section>
+ <section class="block"><div class="block-title"><span>Mandar Block</span><b id="mandarTotal">—</b></div><table><thead><tr><th>पंचायत</th><th>कुल Registration</th></tr></thead><tbody id="mandarRows"><tr><td colspan="2">डेटा लोड हो रहा है...</td></tr></tbody></table></section>
+</div>
+<p class="note">Pending, Approved और Rejected सहित सभी Farmer Registration गिने जाते हैं। किसी किसान का नाम, Aadhaar या मोबाइल नंबर सार्वजनिक नहीं दिखाया जाता।</p>
+<div class="actions"><button class="btn" onclick="loadDashboard()">↻ Refresh Data</button><a class="btn" href="index.html">Home</a></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://unqihzayhrpmtdxrjiyy.supabase.co";
+const SUPABASE_KEY="sb_publishable_lBcosCFICJZK2rWm7AuZHQ_J3eA9tL4";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#039;"}[c]))}
+const fmt=n=>Number(n||0).toLocaleString("en-IN");
+async function loadDashboard(){
+ const {data:summary,error:summaryError}=await db.rpc("get_public_farmer_registration_summary");
+ if(summaryError){console.error(summaryError);document.getElementById("total").textContent="Error";document.querySelector(".note").textContent="Summary SQL अभी चलाया नहीं गया है या डेटा लोड नहीं हुआ। कृपया SQL setup जाँचें।";}else{
+  const s=Array.isArray(summary)?summary[0]:summary;
+  document.getElementById("total").textContent=fmt(s?.total_registrations);
+  document.getElementById("pending").textContent=fmt(s?.pending_registrations);
+  document.getElementById("approved").textContent=fmt(s?.approved_registrations);
+  document.getElementById("rejected").textContent=fmt(s?.rejected_registrations);
+ }
+ const {data,error}=await db.rpc("get_public_panchayat_registration_counts");
+ if(error){console.error(error);for(const b of ["chanho","mandar"]){document.getElementById(b+"Rows").innerHTML='<tr><td colspan="2">डेटा लोड नहीं हुआ। SQL setup जाँचें।</td></tr>';document.getElementById(b+"Total").textContent="—";}return;}
+ for(const block of ["Chanho","Mandar"]){
+  const rows=(data||[]).filter(x=>String(x.block||"").trim().toLowerCase()===block.toLowerCase()).sort((a,b)=>String(a.panchayat).localeCompare(String(b.panchayat),"hi"));
+  const total=rows.reduce((n,x)=>n+Number(x.total_registrations||0),0);
+  document.getElementById(block.toLowerCase()+"Total").textContent=fmt(total);
+  document.getElementById(block.toLowerCase()+"Rows").innerHTML=rows.length?rows.map(x=>"<tr><td>"+safe(x.panchayat)+"</td><td>"+fmt(x.total_registrations)+"</td></tr>").join(""):'<tr><td colspan="2">अभी कोई Registration दर्ज नहीं है।</td></tr>';
+ }
+}
+loadDashboard();
+</script>
+</body></html>
