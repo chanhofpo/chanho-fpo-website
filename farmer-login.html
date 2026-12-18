@@ -100,6 +100,20 @@
         background:#146c43;
     }
 
+    .forgot-link-wrap{
+        margin-top:12px;
+        text-align:center;
+    }
+    .forgot-toggle{
+        border:0;
+        background:transparent;
+        color:#0b6f9f;
+        text-decoration:underline;
+        font-size:14px;
+        font-weight:bold;
+        cursor:pointer;
+        padding:7px 10px;
+    }
     .forgot-reg{
         margin-top:25px;
         padding:16px;
@@ -372,9 +386,17 @@
         अपना Status देखें
     </button>
 
-    <div class="forgot-reg">
-        <h3>Registration Number भूल गए?</h3>
-        <p>अपना Aadhaar Number और पंजीकृत Mobile Number डालकर Registration Number पता करें।</p>
+    <div class="forgot-link-wrap">
+        <button type="button" class="forgot-toggle" id="forgotToggle"
+            aria-expanded="false" aria-controls="forgotRegForm"
+            onclick="toggleForgotRegistration()">
+            Forgot Registration Number?
+        </button>
+    </div>
+
+    <div class="forgot-reg" id="forgotRegForm" style="display:none;">
+        <h3>Registration Number पता करें</h3>
+        <p>अपना Aadhaar Number और पंजीकृत Mobile Number डालें।</p>
         <label for="findAadhaar">Aadhaar Number</label>
         <input type="text" id="findAadhaar" placeholder="12 अंकों का Aadhaar Number" maxlength="12" inputmode="numeric" autocomplete="off">
         <label for="findMobile">Registered Mobile Number</label>
@@ -494,6 +516,17 @@ const MEMBERSHIP_FEE = 1000;
 
 let currentFarmerData = null;
 let foundRegistrationNumber = "";
+
+function toggleForgotRegistration(){
+    const form = document.getElementById("forgotRegForm");
+    const toggle = document.getElementById("forgotToggle");
+    const isOpen = form.style.display !== "none";
+    form.style.display = isOpen ? "none" : "block";
+    toggle.setAttribute("aria-expanded", String(!isOpen));
+    if(!isOpen){
+        form.scrollIntoView({behavior:"smooth",block:"nearest"});
+    }
+}
 
 async function findRegistrationNumber(){
     const aadhaar = document.getElementById("findAadhaar").value.replace(/\D/g, "");
