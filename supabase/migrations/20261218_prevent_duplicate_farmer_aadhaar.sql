@@ -1,6 +1,6 @@
--- Prevent duplicate farmer Aadhaar registrations, while allowing re-registration
--- when all previous records for that Aadhaar have status Rejected.
--- A transaction-scoped advisory lock prevents simultaneous duplicate submissions.
+-- Allow re-registration when all previous applications for the Aadhaar
+-- have a status beginning with "Rejected" (for example "Rejected by Officer").
+-- Still block if any Pending/Approved/non-rejected record exists.
 
 CREATE OR REPLACE FUNCTION public.prevent_duplicate_farmer_aadhaar()
 RETURNS trigger
@@ -23,7 +23,7 @@ BEGIN
         SELECT 1
         FROM public.farmer f
         WHERE regexp_replace(coalesce(f.aadhar_number, ''), '\D', '', 'g') = v_aadhaar
-          AND lower(btrim(coalesce(f.status, ''))) <> 'rejected'
+          AND LOWER(TRIM(COALESCE(f.status, ''))) NOT LIKE 'rejected%'
     ) THEN
         RAISE EXCEPTION 'इस Aadhaar नंबर से किसान का Registration पहले से मौजूद है। केवल Rejected आवेदन के बाद दोबारा Registration किया जा सकता है।'
             USING ERRCODE = '23505';
