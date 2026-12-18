@@ -100,6 +100,62 @@
         background:#146c43;
     }
 
+    .forgot-reg{
+        margin-top:25px;
+        padding:16px;
+        border:1px solid #c9dfce;
+        border-radius:10px;
+        background:#f8fff9;
+    }
+    .forgot-reg h3{
+        margin:0 0 7px;
+        color:#146c43;
+        font-size:18px;
+        text-align:center;
+    }
+    .forgot-reg p{
+        margin:0;
+        font-size:13px;
+        line-height:1.5;
+        color:#4b5563;
+        text-align:center;
+    }
+    .find-btn,.use-reg-btn{
+        width:100%;
+        padding:11px;
+        margin-top:14px;
+        border:0;
+        border-radius:8px;
+        background:#0b6f9f;
+        color:#fff;
+        font-size:15px;
+        font-weight:bold;
+        cursor:pointer;
+    }
+    .find-btn:disabled{opacity:.65;cursor:wait}
+    #findRegMessage{
+        margin-top:10px;
+        text-align:center;
+        font-size:14px;
+        font-weight:bold;
+    }
+    .found-reg{
+        margin-top:12px;
+        padding:12px;
+        border:1px solid #9fd0b0;
+        border-radius:8px;
+        background:#eaf8ef;
+        text-align:center;
+    }
+    #foundRegNo{
+        margin-top:7px;
+        font-size:20px;
+        font-weight:bold;
+        color:#075b2d;
+        overflow-wrap:anywhere;
+    }
+    .use-reg-btn{background:#198754}
+
     #message{
         margin-top:20px;
         text-align:center;
@@ -317,6 +373,22 @@
         अपना Status देखें
     </button>
 
+    <div class="forgot-reg">
+        <h3>Registration Number भूल गए?</h3>
+        <p>अपना Aadhaar Number और पंजीकृत Mobile Number डालकर Registration Number पता करें।</p>
+        <label for="findAadhaar">Aadhaar Number</label>
+        <input type="text" id="findAadhaar" placeholder="12 अंकों का Aadhaar Number" maxlength="12" inputmode="numeric" autocomplete="off">
+        <label for="findMobile">Registered Mobile Number</label>
+        <input type="tel" id="findMobile" placeholder="10 अंकों का Mobile Number" maxlength="10" inputmode="numeric" autocomplete="off">
+        <button type="button" class="find-btn" id="findRegBtn" onclick="findRegistrationNumber()">Registration Number पता करें</button>
+        <div id="findRegMessage" role="status" aria-live="polite"></div>
+        <div id="foundRegBox" class="found-reg" style="display:none;">
+            <strong>आपका Registration Number:</strong>
+            <div id="foundRegNo"></div>
+            <button type="button" class="use-reg-btn" onclick="useFoundRegistrationNumber()">Login में भरें</button>
+        </div>
+    </div>
+
     <div id="message"></div>
 
     <div id="result">
@@ -422,7 +494,85 @@ const db = createClient(
 const MEMBERSHIP_FEE = 1000;
 
 let currentFarmerData = null;
+let foundRegistrationNumber = "";
 
+async function findRegistrationNumber(){
+    const aadhaar = document.getElementById("findAadhaar").value.replace(/\D/g, "");
+    const mobile = document.getElementById("findMobile").value.replace(/\D/g, "");
+    const message = document.getElementById("findRegMessage");
+    const resultBox = document.getElementById("foundRegBox");
+    const resultNo = document.getElementById("foundRegNo");
+    const button = document.getElementById("findRegBtn");
+
+    message.textContent = "";
+    resultBox.style.display = "none";
+    resultNo.textContent = "";
+    foundRegistrationNumber = "";
+
+    if(!/^\d{12}$/.test(aadhaar)){
+        message.style.color = "red";
+        message.textContent = "कृपया सही 12 अंकों का Aadhaar Number डालें।";
+        return;
+    }
+    if(!/^\d{10}$/.test(mobile)){
+        message.style.color = "red";
+        message.textContent = "कृपया सही 10 अंकों का Registered Mobile Number डालें।";
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "खोजा जा रहा है...";
+    message.style.color = "#198754";
+    message.textContent = "कृपया प्रतीक्षा करें...";
+
+    try{
+        const { data, error } = await db.rpc(
+            "find_farmer_registration_number",
+            {
+                p_aadhar_number: aadhaar,
+                p_mobile: mobile
+            }
+        );
+
+        if(error){
+            console.error("Find registration number error:", error);
+            message.style.color = "red";
+            message.textContent = "तकनीकी समस्या हुई। कृपया कुछ देर बाद कोशिश करें।";
+            return;
+        }
+
+        if(!data || data.success !== true || !data.registration_no){
+            message.style.color = "red";
+            message.textContent = data && data.message
+                ? data.message
+                : "Aadhaar और Mobile Number का मिलान नहीं हुआ।";
+            return;
+        }
+
+        foundRegistrationNumber = String(data.registration_no);
+        resultNo.textContent = foundRegistrationNumber;
+        resultBox.style.display = "block";
+        message.style.color = "green";
+        message.textContent = "Registration Number मिल गया।";
+    }
+    catch(err){
+        console.error(err);
+        message.style.color = "red";
+        message.textContent = "कुछ तकनीकी समस्या हुई। कृपया दोबारा कोशिश करें।";
+    }
+    finally{
+        button.disabled = false;
+        button.textContent = "Registration Number पता करें";
+    }
+}
+
+function useFoundRegistrationNumber(){
+    if(!foundRegistrationNumber) return;
+    document.getElementById("registrationNo").value = foundRegistrationNumber;
+    document.getElementById("mobile").value =
+        document.getElementById("findMobile").value.replace(/\D/g, "");
+    document.getElementById("registrationNo").scrollIntoView({behavior:"smooth",block:"center"});
+}
 
 async function checkStatus(){
 
@@ -1498,582 +1648,3 @@ body{
 .certificate-qr-card{
     border:1px solid #d5ddd8;
     border-radius:10px;
-    background:#fbfdfb;
-    padding:10px;
-    text-align:center;
-    font-family:Arial,Helvetica,sans-serif;
-}
-
-.member-photo-card img,
-.certificate-qr-card img{
-    width:100%;
-    max-width:180px;
-    height:180px;
-    object-fit:cover;
-    border:1px solid #cfd8d3;
-    border-radius:8px;
-    background:#fff;
-    padding:4px;
-}
-
-.member-photo-card strong,
-.certificate-qr-card strong{
-    display:block;
-    margin-bottom:8px;
-    color:#075b2d;
-}
-
-.member-photo-placeholder{
-    height:180px;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    border:1px dashed #c3cfc7;
-    border-radius:8px;
-    background:#fff;
-    color:#7a7a7a;
-    font-size:13px;
-    line-height:1.5;
-    padding:10px;
-}
-
-.details{
-    width:82%;
-    margin:0 auto;
-    border-collapse:collapse;
-    font-family:Arial,Helvetica,sans-serif;
-    font-size:15px;
-}
-
-.details td{
-    border:1px solid #cfd8d3;
-    padding:9px 12px;
-}
-
-.details td:first-child{
-    width:36%;
-    font-weight:700;
-    color:#183b65;
-    background:#fbfdfb;
-}
-
-.details td:nth-child(2){
-    width:4%;
-    text-align:center;
-}
-
-.details td:last-child{
-    font-weight:600;
-}
-
-.member-note{
-    width:88%;
-    margin:20px auto 0;
-    text-align:center;
-    font-size:16px;
-    line-height:1.55;
-}
-
-.signature-row{
-    display:grid;
-    grid-template-columns:repeat(3,minmax(0,1fr));
-    gap:28px;
-    width:94%;
-    margin:58px auto 40px;
-    text-align:center;
-    font-family:Arial,Helvetica,sans-serif;
-}
-.signature-row small{
-    display:block;
-    margin-top:4px;
-    font-size:11px;
-    line-height:1.25;
-}
-
-.sign{
-    border-top:1px solid #222;
-    padding-top:7px;
-    font-weight:700;
-}
-
-.date-block{
-    font-weight:700;
-}
-
-.date-block .sign{
-    border-top:0;
-    padding-top:0;
-}
-
-.bottom-slogan{
-    position:relative;
-    z-index:3;
-    margin-top:18px;
-    text-align:center;
-    color:#075b2d;
-    font-weight:700;
-    font-size:16px;
-}
-
-.print-actions{
-    max-width:1050px;
-    margin:14px auto 0;
-    display:flex;
-    justify-content:center;
-    gap:10px;
-    font-family:Arial,Helvetica,sans-serif;
-}
-
-.print-actions button{
-    border:0;
-    padding:11px 18px;
-    border-radius:6px;
-    cursor:pointer;
-    font-size:14px;
-    font-weight:bold;
-}
-
-.print-btn{
-    background:#0b6f9f;
-    color:#fff;
-}
-
-.close-btn{
-    background:#6c757d;
-    color:#fff;
-}
-
-@media print{
-
-    @page{
-        size:A4 portrait;
-        margin:8mm;
-    }
-
-    body{
-        background:#fff;
-        padding:0;
-    }
-
-    .print-actions{
-        display:none;
-    }
-
-    .certificate{
-        width:100%;
-        max-width:none;
-        min-height:0;
-    }
-}
-
-@media(max-width:700px){
-
-    .certificate{
-        padding:16px;
-        border-width:3px;
-    }
-
-    .header{
-        grid-template-columns:1fr;
-        text-align:center;
-    }
-
-    .header img{
-        margin:0 auto;
-        width:85px;
-        height:85px;
-    }
-
-    .company h1{
-        font-size:23px;
-    }
-
-    .title{
-        font-size:19px;
-        padding:10px 14px;
-    }
-
-    .certificate-showcase{
-        width:100%;
-        grid-template-columns:1fr;
-    }
-
-    .details{
-        width:100%;
-        font-size:13px;
-    }
-
-    .member-photo-card img,
-    .certificate-qr-card img,
-    .member-photo-placeholder{
-        max-width:160px;
-        margin:0 auto;
-        height:160px;
-    }
-
-     .signature-row{
-        width:100%;
-        grid-template-columns:repeat(3,minmax(0,1fr));
-        gap:14px;
-        margin-top:42px;
-    }
-}
-</style>
-</head>
-
-<body>
-
-<div class="certificate">
-
-    <div class="certificate-inner">
-
-        <div class="header">
-
-            <img
-                src="logo.png"
-                alt="CBMS Logo"
-            >
-
-            <div class="company">
-
-                <h1>
-                    Chanho Birsa Munda Sangathan
-                    Producer Company Limited
-                </h1>
-
-                <p>
-                    Vill-Hutar, P.O.-Tangar, P.S.-Chanho,
-                    Ranchi, Jharkhand
-                </p>
-
-            </div>
-
-        </div>
-
-
-        <div class="serial">
-            S. No.:
-            <strong>${escapeReceiptHtml(certificateNo)}</strong>
-        </div>
-
-
-        <div class="title-wrap">
-
-            <div class="title">
-                MEMBER REGISTRATION CERTIFICATE
-                <small>सदस्यता प्रमाण पत्र</small>
-            </div>
-
-        </div>
-
-
-        <div class="certify">
-            This is to certify that the following farmer is a registered member of
-            <strong>Chanho Birsa Munda Sangathan Producer Company Limited (CBMS)</strong>.
-        </div>
-
-
-        <div class="certificate-showcase">
-
-            <table class="details">
-
-                <tr>
-                    <td>Registration No.</td>
-                    <td>:</td>
-                    <td>${escapeReceiptHtml(farmer.registration_no || "-")}</td>
-                </tr>
-
-                <tr>
-                    <td>Member Name</td>
-                    <td>:</td>
-                    <td>${escapeReceiptHtml(farmer.name || "-")}</td>
-                </tr>
-
-                <tr>
-                    <td>Father / Husband Name</td>
-                    <td>:</td>
-                    <td>${escapeReceiptHtml(farmer.father_name || "-")}</td>
-                </tr>
-
-                <tr>
-                    <td>Mobile No.</td>
-                    <td>:</td>
-                    <td>${escapeReceiptHtml(farmer.mobile || "-")}</td>
-                </tr>
-
-                <tr>
-                    <td>Village</td>
-                    <td>:</td>
-                    <td>${escapeReceiptHtml(farmer.village || "-")}</td>
-                </tr>
-
-                <tr>
-                    <td>Panchayat</td>
-                    <td>:</td>
-                    <td>${escapeReceiptHtml(farmer.panchayat || "-")}</td>
-                </tr>
-
-                <tr>
-                    <td>Block</td>
-                    <td>:</td>
-                    <td>${escapeReceiptHtml(farmer.block || "-")}</td>
-                </tr>
-
-                <tr>
-                    <td>District</td>
-                    <td>:</td>
-                    <td>Ranchi, Jharkhand</td>
-                </tr>
-
-                <tr>
-                    <td>Final Approval Date</td>
-                    <td>:</td>
-                    <td>${escapeReceiptHtml(certificateDate)}</td>
-                </tr>
-
-            </table>
-
-            <div>
-                <div class="member-photo-card">
-                    <strong>Member Photo</strong>
-                    ${memberPhotoUrl
-                        ? `<img src="${memberPhotoUrl}" alt="Member Photo">`
-                        : `<div class="member-photo-placeholder">Member photo not available</div>`}
-                </div>
-
-                <div class="certificate-qr-card" style="margin-top:14px;">
-                    <strong>Certificate QR</strong>
-                    <img src="${certificateQrUrl}" alt="Certificate QR Code" style="object-fit:contain;">
-                    <small>Scan for certificate details</small>
-                </div>
-            </div>
-
-        </div>
-
-
-        <div class="member-note">
-            This member is entitled to the facilities, services and benefits provided
-            by Chanho Birsa Munda Sangathan Producer Company Limited (CBMS),
-            subject to the rules and regulations of the company.
-            <br><br>
-            <strong>QR Verification:</strong> इस QR Code में certificate number, member registration, name, village और approval date की जानकारी encode की गई है।
-        </div>
-
-
-        <div class="signature-row">
-
-            <div>
-                <div class="sign">
-                    CEO
-                </div>
-                <small>Shri Kamakhya Singh</small>
-                <small>Chanho Birsa Munda Sangathan Producer Company Limited</small>
-            </div>
-
-            <div>
-                <div class="sign">
-                    Secretary
-                </div>
-                <small>Shri Ishwar Prasad Gupta</small>
-                <small>Chanho Birsa Munda Sangathan Producer Company Limited</small>
-            </div>
-
-            <div class="date-block">
-                <div class="sign">
-                    ${escapeReceiptHtml(certificateDate)}
-                </div>
-                <small>Date & Place - Ranchi, Jharkhand</small>
-            </div>
-
-        </div>
-
-
-        <div class="bottom-slogan">
-            “संगठित किसान, समृद्ध किसान, विकसित ग्रामीण अर्थव्यवस्था”
-        </div>
-
-    </div>
-
-</div>
-
-
-<div class="print-actions">
-
-    <button
-        class="print-btn"
-        onclick="window.print()"
-    >
-        🖨 Print / Save as PDF
-    </button>
-
-    <button
-        class="close-btn"
-        onclick="window.close()"
-    >
-        Close
-    </button>
-
-</div>
-
-</body>
-</html>
-    `);
-
-
-    printWindow.document.close();
-
-}
-
-
-async function openFarmerIdCard(){
-
-    if(!currentFarmerData){
-        alert("पहले किसान का Status देखें।");
-        return;
-    }
-
-    const farmer = currentFarmerData;
-    const status = String(farmer.status || "").trim().toLowerCase();
-
-    if(status !== "approved"){
-        alert("Farmer ID Card Final Officer Approval के बाद ही उपलब्ध होगा।");
-        return;
-    }
-
-    const photoUrl = await getStorageSecureUrl(farmer.photo_url);
-    const rawDob = farmer.date_of_birth || farmer.dob || farmer.dob_date || "";
-    const dobValue = rawDob ? formatReceiptDate(rawDob) : "Not provided in farmer record";
-    const genderValue = farmer.gender || farmer.sex || "Not provided in farmer record";
-    const registrationNo = farmer.registration_no || "-";
-
-    const addressParts = [
-        farmer.address || "",
-        farmer.village ? "Vill-" + farmer.village : "",
-        farmer.panchayat ? "Panchayat-" + farmer.panchayat : "",
-        farmer.block ? "Block-" + farmer.block : "",
-        farmer.district || "Ranchi",
-        farmer.state || "Jharkhand",
-        farmer.pincode ? "PIN-" + farmer.pincode : ""
-    ].filter(Boolean);
-
-    const uniqueAddressParts = [...new Set(addressParts.map(x => String(x).trim()).filter(Boolean))];
-    const fullAddress = uniqueAddressParts.length
-        ? uniqueAddressParts.join(", ")
-        : "Address not available";
-
-    const idQrText = [
-        "CBMS FARMER ID",
-        "Registration No: " + registrationNo,
-        "Name: " + (farmer.name || "-"),
-        "Father/Husband: " + (farmer.father_name || "-"),
-        "Date of Birth: " + dobValue,
-        "Gender: " + genderValue,
-        "Address: " + fullAddress,
-        "Mobile: " + (farmer.mobile || "-")
-    ].join("\n");
-
-    const idQrUrl = getQrCodeUrl(idQrText);
-    const printWindow = window.open("", "_blank", "width=900,height=650");
-
-    if(!printWindow){
-        alert("Popup blocked है। Browser में popup allow करके दोबारा कोशिश करें।");
-        return;
-    }
-
-    const safeName = escapeReceiptHtml(farmer.name || "Farmer");
-    const safeFather = escapeReceiptHtml(farmer.father_name || "-");
-    const safeDob = escapeReceiptHtml(dobValue);
-    const safeGender = escapeReceiptHtml(genderValue);
-    const safeAddress = escapeReceiptHtml(fullAddress);
-    const safeMobile = escapeReceiptHtml(farmer.mobile || "-");
-    const safeReg = escapeReceiptHtml(registrationNo);
-
-    printWindow.document.write(`<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Farmer ID Card - ${safeReg}</title>
-<style>
-*{box-sizing:border-box}
-@page{size:A4 landscape;margin:0}
-html,body{margin:0;padding:0;width:297mm;height:210mm;background:#fff;font-family:Arial,Helvetica,sans-serif;color:#17211b}
-.toolbar{height:18mm;display:flex;align-items:center;justify-content:center;gap:5mm;font:14px Arial,sans-serif}
-.download-btn{border:0;border-radius:7px;background:#08713a;color:#fff;font-weight:700;padding:10px 22px;font-size:14px;cursor:pointer}
-.help{font-size:12px;color:#444}
-.sheet{width:297mm;height:192mm;display:flex;align-items:center;justify-content:center;gap:12mm;padding:5mm}
-.id-card{width:85.6mm;height:54mm;flex:none;overflow:hidden;position:relative;border:.45mm solid #08713a;border-radius:2.2mm;background:linear-gradient(115deg,#f7fff8 0%,#fff 58%,#eaf8ed 100%);break-inside:avoid}
-.top{height:12mm;background:linear-gradient(90deg,#08713a,#d6b72c,#08713a);color:#fff;display:grid;grid-template-columns:12mm 1fr 12mm;align-items:center;text-align:center;padding:1mm 2mm;gap:1mm}
-.top-logo{width:10mm;height:10mm;object-fit:contain;background:#fff;border-radius:50%;padding:.4mm}
-.top strong{font-size:2.8mm;line-height:1.08}
-.top small{display:block;font-size:1.65mm;margin-top:.4mm}
-.card-title{position:absolute;top:12.7mm;left:2mm;right:2mm;text-align:center;color:#075b2d;font-weight:800;font-size:2.8mm;letter-spacing:.15mm}
-.slogan,.bottom-slogan{display:none!important}
-.front-content{position:absolute;top:17mm;left:2mm;right:2mm;bottom:8mm;display:grid;grid-template-columns:19mm 1fr;gap:2mm}
-.photo{width:18mm;height:25mm;border:.45mm solid #08713a;border-radius:1.2mm;object-fit:cover;background:#eaf3ee}
-.photo-placeholder{width:18mm;height:25mm;border:.4mm dashed #8aa998;display:flex;align-items:center;justify-content:center;text-align:center;font-size:2.2mm;color:#456}
-.fields{font-size:2.55mm;line-height:1.4;overflow:hidden;padding-top:.5mm}
-.fields div{display:grid;grid-template-columns:23mm 1fr;gap:.7mm;margin-bottom:.8mm}
-.fields b{color:#173b68}
-.reg{position:absolute;left:2mm;right:2mm;bottom:1.2mm;height:5.5mm;border-radius:1.4mm;background:#08713a;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:2.65mm;white-space:nowrap}
-.reg span{color:#ffeb49;margin-left:1mm}
-.back-content{position:absolute;top:18mm;left:3mm;right:3mm;bottom:8mm;display:grid;grid-template-columns:1fr 24mm;gap:2mm;align-items:center}
-.address{font-size:2.65mm;line-height:1.45;overflow-wrap:anywhere}
-.address strong{color:#173b68}
-.qr-wrap{text-align:center;font-size:1.9mm;color:#164b2c;font-weight:700}
-.qr-wrap img{width:21mm;height:21mm;object-fit:contain;background:#fff;border:.35mm solid #b8cdbd;padding:.5mm}
-@media print{
-  @page{size:A4 landscape;margin:0}
-  html,body{width:297mm;height:210mm;overflow:hidden}
-  .toolbar{display:none!important}
-  .sheet{width:297mm;height:210mm;padding:0;gap:12mm}
-  body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-}
-</style>
-</head>
-<body>
-<div class="toolbar">
-  <button class="download-btn" onclick="window.print()">⬇ Download / Save Farmer ID Card as PDF</button>
-  <span class="help">Front और Back एक ही A4 पेज पर अगल-बगल हैं।</span>
-</div>
-<main class="sheet">
-<section class="id-card">
-  <header class="top"><img class="top-logo" src="https://chanhofpo.github.io/chanho-fpo-website/logo.png" alt="CBMS FPO Logo"><strong>Chanho Birsa Munda Sangathan<br>Producer Company Limited<small>(C.B.M.S.P.C.L.)</small></strong><span></span></header>
-  <div class="card-title">FPO FARMER ID CARD</div>
-  <div class="front-content">
-    ${photoUrl ? `<img class="photo" src="${escapeReceiptHtml(photoUrl)}" alt="Farmer photo">` : '<div class="photo-placeholder">Photo<br>not available</div>'}
-    <div class="fields">
-      <div><b>Name</b><span>${safeName}</span></div>
-      <div><b>Father / Husband</b><span>${safeFather}</span></div>
-      <div><b>Date of Birth</b><span>${safeDob}</span></div>
-      <div><b>Gender</b><span>${safeGender}</span></div>
-    </div>
-  </div>
-  <div class="reg">Farmer Registration No.: <span>${safeReg}</span></div>
-</section>
-<section class="id-card back-card">
-  <header class="top"><img class="top-logo" src="https://chanhofpo.github.io/chanho-fpo-website/logo.png" alt="CBMS FPO Logo"><strong>Chanho Birsa Munda Sangathan<br>Producer Company Limited<small>(C.B.M.S.P.C.L.)</small></strong><span></span></header>
-  <div class="card-title">FARMER ID — DETAILS & VERIFICATION</div>
-  <div class="back-content">
-    <div class="address">
-      <div><strong>Address:</strong> ${safeAddress}</div>
-      <div style="margin-top:2mm"><strong>Mobile No.:</strong> ${safeMobile}</div>
-    </div>
-    <div class="qr-wrap"><img src="${idQrUrl}" alt="Farmer details QR"><div>Scan for Farmer Details</div></div>
-  </div>
-  <div class="reg">Farmer Registration No.: <span>${safeReg}</span></div>
-</section>
-</main>
-
-</body>
-</html>`);
-
-    printWindow.document.close();
-    printWindow.focus();
-}
-
-
-</script>
-
-</body>
-</html>
