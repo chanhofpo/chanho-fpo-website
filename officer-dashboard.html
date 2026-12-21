@@ -5034,7 +5034,7 @@ function cbmsRenderStaffDirectory(){
   if(!body) return;
   body.innerHTML = rows.length ? rows.map(record => "<tr><td>"+cbmsStaffSafe(record.staffId)+"</td><td>"+cbmsStaffSafe(record.name)+"</td><td>"+cbmsStaffSafe(record.role)+"</td><td>"+cbmsStaffSafe(record.block || "-")+"</td><td>"+cbmsStaffSafe(record.mobile || "-")+"</td><td>"+cbmsStaffSafe(record.email || "-")+"</td><td>"+cbmsStaffSafe(record.status)+"</td><td><button class=\"download-btn btn-doc\" onclick=\"cbmsPrintDirectoryDeclaration(\'"+encodeURIComponent(record.staffId)+"\')\">Download</button></td></tr>").join("") : '<tr><td colspan="8">No matching staff records.</td></tr>';
 }
-async function cbmsPrintDirectoryDeclaration(encodedStaffId){
+async async function cbmsPrintDirectoryDeclaration(encodedStaffId){
   const staffId = decodeURIComponent(encodedStaffId || "");
   const record = cbmsStaffDirectoryRows.find(item => String(item.staffId) === staffId);
   if(!record){ alert("Staff record not found. Refresh the directory and try again."); return; }
