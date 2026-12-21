@@ -224,7 +224,7 @@ tr:nth-child(even) td{background:#fafcfd}
   <section id="staffManagementPanel" class="portal-panel">
     <div class="section">
       <h2>Staff Management — All Staff Records</h2>
-      <p class="section-note">Officer-only directory. Existing Admin, Block Coordinator and Accountant registrations are displayed here.</p>
+      <p class="section-note">Officer-only full record view: all columns saved in Admin, Block Coordinator and Accountant registration tables, including available document paths.</p>
       <div class="cbms-dir-cards">
         <div class="cbms-dir-card"><small>Total Staff</small><strong id="staffTotal">0</strong></div>
         <div class="cbms-dir-card"><small>Active</small><strong id="staffActive">0</strong></div>
@@ -4995,76 +4995,123 @@ document.getElementById("cbmsMgmtAssignment")?.addEventListener("change", cbmsMg
 document.getElementById("cbmsMgmtStatusAdmin")?.addEventListener("change", cbmsMgmtUpdateStatusBox);
 
 
-// Officer-only staff directory: reads existing registered staff records.
+// Officer-only staff directory: load complete records from the three registered staff tables.
 let cbmsStaffDirectoryRows = [];
 function cbmsStaffSafe(value){ return escapeHtml(value == null ? "" : String(value)); }
+function cbmsStaffLabel(key){return String(key).replace(/_/g," ").replace(/\b\w/g,x=>x.toUpperCase());}
+function cbmsStaffValue(value){
+  if(value===null||value===undefined||value==="") return "—";
+  if(typeof value==="object") return JSON.stringify(value);
+  return String(value);
+}
+function cbmsStaffEnsureDetailsModal(){
+  if(document.getElementById("cbmsStaffDetailsModal")) return;
+  const modal=document.createElement("div");
+  modal.id="cbmsStaffDetailsModal";modal.className="modal";
+  modal.innerHTML='<div class="modal-box" style="max-width:1100px"><span class="close" onclick="cbmsStaffCloseDetails()">×</span><h2 id="cbmsStaffDetailsTitle">Complete Staff Details</h2><div id="cbmsStaffDetailsBody"></div><div class="close-row"><button class="primary-btn" onclick="cbmsStaffCloseDetails()">Close</button></div></div>';
+  document.body.appendChild(modal);
+  modal.addEventListener("click",e=>{if(e.target===modal)cbmsStaffCloseDetails();});
+}
+function cbmsStaffCloseDetails(){const m=document.getElementById("cbmsStaffDetailsModal");if(m)m.style.display="none";}
+async function cbmsStaffDocumentUrl(path){
+  if(!path || /^https?:\/\//i.test(String(path))) return String(path||"");
+  const clean=String(path).replace(/^\/+/,"");
+  for(const bucket of ["farmer-documents","staff-documents"]){
+    try{
+      const {data,error}=await db.storage.from(bucket).createSignedUrl(clean,3600);
+      if(!error && data?.signedUrl) return data.signedUrl;
+    }catch(_){}
+  }
+  return "";
+}
+async function cbmsStaffViewDetails(encodedStaffId){
+  const id=decodeURIComponent(encodedStaffId||"");
+  const record=cbmsStaffDirectoryRows.find(x=>String(x.staffId)===id);
+  if(!record){alert("Staff record nahi mila. Refresh karke dobara try karein.");return;}
+  cbmsStaffEnsureDetailsModal();
+  const modal=document.getElementById("cbmsStaffDetailsModal");
+  const body=document.getElementById("cbmsStaffDetailsBody");
+  document.getElementById("cbmsStaffDetailsTitle").textContent=record.role+" — "+record.staffId;
+  body.innerHTML='<p class="loading">Complete record and documents loading...</p>';
+  modal.style.display="block";
+  const entries=Object.entries(record.raw||{});
+  const docs=entries.filter(([k,v])=>v && (/_url$|_path$|document|photo|signature|passbook|proof/i.test(k)));
+  const urls=await Promise.all(docs.map(async([k,v])=>({key:k,value:v,url:await cbmsStaffDocumentUrl(v)})));
+  const docKeys=new Set(docs.map(([k])=>k));
+  const details=entries.filter(([k])=>!docKeys.has(k)).map(([k,v])=>'<div class="profile-item"><strong>'+cbmsStaffSafe(cbmsStaffLabel(k))+'</strong><span>'+cbmsStaffSafe(cbmsStaffValue(v))+'</span></div>').join("");
+  const docHtml=urls.map(x=>'<div class="document-item"><b>'+cbmsStaffSafe(cbmsStaffLabel(x.key))+'</b><br><span>'+cbmsStaffSafe(x.value)+'</span>'+(x.url?'<br><a href="'+cbmsStaffSafe(x.url)+'" target="_blank" rel="noopener">Open / View Document</a>':'<br><span class="no-document">Document link unavailable or storage permission denied</span>')+'</div>').join("");
+  const photoEntry=urls.find(x=>/photo/i.test(x.key)&&x.url);
+  body.innerHTML=(photoEntry?'<img class="document-preview" alt="Staff photo" src="'+cbmsStaffSafe(photoEntry.url)+'">':"")+
+    '<h3>Complete Registration Information</h3><div class="profile-grid">'+details+'</div>'+
+    '<h3>Uploaded Documents</h3><div class="document-list">'+(docHtml||'<p class="no-document">No uploaded document fields found.</p>')+'</div>'+
+    '<p class="section-note">Showing all columns returned by the staff registration table. Sensitive details are visible in this Officer-only view; access still depends on Supabase policies.</p>';
+}
 async function cbmsLoadStaffDirectory(){
-  const message = document.getElementById("staffDirectoryMessage");
-  const body = document.getElementById("staffDirectoryBody");
-  if(message) message.textContent = "Loading staff records...";
-  try {
-    const sources = [
-      {table:"admins", role:"Admin", id:"admin_id", fields:"admin_id,name,block,mobile,email,status"},
-      {table:"block_coordinators", role:"Block Coordinator", id:"coordinator_id", fields:"coordinator_id,name,block,mobile,email,status"},
-      {table:"accountants", role:"Accountant", id:"accountant_id", fields:"accountant_id,name,mobile,email,status"}
+  const message=document.getElementById("staffDirectoryMessage"),body=document.getElementById("staffDirectoryBody");
+  if(message)message.textContent="Loading complete staff records...";
+  try{
+    const sources=[
+      {table:"admins",role:"Admin",id:"admin_id"},
+      {table:"block_coordinators",role:"Block Coordinator",id:"coordinator_id"},
+      {table:"accountants",role:"Accountant",id:"accountant_id"}
     ];
-    const groups = await Promise.all(sources.map(async source => {
-      const result = await db.from(source.table).select(source.fields).order(source.id,{ascending:true});
-      if(result.error) throw new Error(source.table + ": " + result.error.message);
-      return (result.data || []).map(record => ({staffId:record[source.id] || "", name:record.name || "", role:source.role, block:record.block || "", mobile:record.mobile || "", email:record.email || "", status:record.status || "Unknown"}));
+    const groups=await Promise.all(sources.map(async source=>{
+      const result=await db.from(source.table).select("*").order(source.id,{ascending:true});
+      if(result.error)throw new Error(source.table+": "+result.error.message);
+      return (result.data||[]).map(raw=>({staffId:raw[source.id]||"",name:raw.name||"",role:source.role,block:raw.block||raw.primary_block||"",mobile:raw.mobile||"",email:raw.email||"",status:raw.status||"Unknown",table:source.table,raw}));
     }));
-    cbmsStaffDirectoryRows = groups.flat();
+    cbmsStaffDirectoryRows=groups.flat();
     cbmsRenderStaffDirectory();
-    if(message) message.textContent = "Loaded " + cbmsStaffDirectoryRows.length + " staff records."; 
-  } catch(error) {
-    console.error("Staff directory error:", error);
-    if(message) message.textContent = "Staff list load nahi hui: " + (error.message || String(error));
-    if(body) body.innerHTML = '<tr><td colspan="7">Unable to load staff records. Check table access/policies.</td></tr>';
+    if(message)message.textContent="Loaded "+cbmsStaffDirectoryRows.length+" staff records with complete table fields.";
+  }catch(error){
+    console.error("Staff directory error:",error);
+    if(message)message.textContent="Staff records load nahi hue: "+(error.message||String(error));
+    if(body)body.innerHTML='<tr><td colspan="9">Unable to load complete staff records. Check Officer login and Supabase table policies.</td></tr>';
   }
 }
 function cbmsRenderStaffDirectory(){
-  const query = (document.getElementById("staffSearch")?.value || "").toLowerCase().trim();
-  const role = document.getElementById("staffRoleFilter")?.value || "";
-  const status = document.getElementById("staffStatusFilter")?.value || "";
-  const rows = cbmsStaffDirectoryRows.filter(record => (!role || record.role === role) && (!status || String(record.status).toLowerCase() === status.toLowerCase()) && (!query || [record.staffId,record.name,record.role,record.block,record.mobile,record.email].join(" ").toLowerCase().includes(query)));
-  document.getElementById("staffTotal").textContent = cbmsStaffDirectoryRows.length;
-  document.getElementById("staffActive").textContent = cbmsStaffDirectoryRows.filter(record => String(record.status).toLowerCase() === "active").length;
-  document.getElementById("staffInactive").textContent = cbmsStaffDirectoryRows.filter(record => String(record.status).toLowerCase() === "inactive").length;
-  const body = document.getElementById("staffDirectoryBody");
-  if(!body) return;
-  body.innerHTML = rows.length ? rows.map(record => "<tr><td>"+cbmsStaffSafe(record.staffId)+"</td><td>"+cbmsStaffSafe(record.name)+"</td><td>"+cbmsStaffSafe(record.role)+"</td><td>"+cbmsStaffSafe(record.block || "-")+"</td><td>"+cbmsStaffSafe(record.mobile || "-")+"</td><td>"+cbmsStaffSafe(record.email || "-")+"</td><td>"+cbmsStaffSafe(record.status)+"</td><td><button class=\"download-btn btn-doc\" onclick=\"cbmsPrintDirectoryDeclaration(\'"+encodeURIComponent(record.staffId)+"\')\">Download</button></td></tr>").join("") : '<tr><td colspan="8">No matching staff records.</td></tr>';
+  const query=(document.getElementById("staffSearch")?.value||"").toLowerCase().trim();
+  const role=document.getElementById("staffRoleFilter")?.value||"";
+  const status=document.getElementById("staffStatusFilter")?.value||"";
+  const rows=cbmsStaffDirectoryRows.filter(r=>(!role||r.role===role)&&(!status||String(r.status).toLowerCase()===status.toLowerCase())&&(!query||[r.staffId,r.name,r.role,r.block,r.mobile,r.email].join(" ").toLowerCase().includes(query)));
+  document.getElementById("staffTotal").textContent=cbmsStaffDirectoryRows.length;
+  document.getElementById("staffActive").textContent=cbmsStaffDirectoryRows.filter(r=>String(r.status).toLowerCase()==="active").length;
+  document.getElementById("staffInactive").textContent=cbmsStaffDirectoryRows.filter(r=>String(r.status).toLowerCase()==="inactive").length;
+  const body=document.getElementById("staffDirectoryBody");if(!body)return;
+  body.innerHTML=rows.length?rows.map(r=>'<tr><td>'+cbmsStaffSafe(r.staffId)+'</td><td>'+cbmsStaffSafe(r.name)+'</td><td>'+cbmsStaffSafe(r.role)+'</td><td>'+cbmsStaffSafe(r.block||"-")+'</td><td>'+cbmsStaffSafe(r.mobile||"-")+'</td><td>'+cbmsStaffSafe(r.email||"-")+'</td><td>'+cbmsStaffSafe(r.status)+'</td><td><button class="action-btn profile-btn" onclick="cbmsStaffViewDetails(\''+encodeURIComponent(r.staffId)+'\')">View Details</button><button class="download-btn btn-doc" onclick="cbmsPrintDirectoryDeclaration(\''+encodeURIComponent(r.staffId)+'\')">Download Form</button></td></tr>').join(""):'<tr><td colspan="8">No matching staff records.</td></tr>';
 }
 async function cbmsPrintDirectoryDeclaration(encodedStaffId){
-  const staffId = decodeURIComponent(encodedStaffId || "");
-  const record = cbmsStaffDirectoryRows.find(item => String(item.staffId) === staffId);
-  if(!record){ alert("Staff record not found. Refresh the directory and try again."); return; }
-  // Open synchronously from the button click so the browser does not block the print window.
-  const win = window.open("", "_blank");
-  if(!win){ alert("Please allow pop-ups for this website to download/print the declaration."); return; }
-  try {
-    const logo = await cbmsStaffPrintLogo();
-    const data = {
-      staffId:record.staffId, name:record.name, role:record.role, mobile:record.mobile,
-      email:record.email, block:record.block, father:"", dob:"", gender:"", pan:"",
-      aadhaar:"", joinDate:"", panchayat:"", village:"", bank:"", account:"",
-      ifsc:"", address:""
+  const staffId=decodeURIComponent(encodedStaffId||"");
+  const record=cbmsStaffDirectoryRows.find(item=>String(item.staffId)===staffId);
+  if(!record){alert("Staff record not found. Refresh the directory and try again.");return;}
+  const win=window.open("","_blank");
+  if(!win){alert("Please allow pop-ups for this website.");return;}
+  try{
+    const r=record.raw||{};
+    const get=(...keys)=>{for(const k of keys){if(r[k]!==undefined&&r[k]!==null&&r[k]!=="")return r[k];}return "";};
+    const photoPath=get("photo_url","photo_path","profile_photo_url");
+    const photo=await cbmsStaffDocumentUrl(photoPath);
+    const logo=await cbmsStaffPrintLogo();
+    const data={
+      staffId:record.staffId,name:get("name"),role:record.role,mobile:get("mobile"),email:get("email"),
+      father:get("father_name","father","guardian_name"),dob:get("dob","date_of_birth"),
+      gender:get("gender"),pan:get("pan_number","pan"),aadhaar:get("aadhar_number","aadhaar_number","aadhaar"),
+      joinDate:get("joining_date","join_date"),block:get("block","primary_block"),
+      panchayat:get("panchayat"),village:get("village"),bank:get("bank_name","bank"),
+      account:get("account_number","bank_account"),ifsc:get("ifsc_code","ifsc"),
+      address:get("full_address","address")
     };
-    win.document.open();
-    win.document.write(cbmsStaffDocHTML(data, "", logo));
-    win.document.close();
-    win.focus();
-  } catch(error) {
-    console.error("Staff declaration print error:", error);
-    win.close();
-    alert("Self Declaration form could not be prepared: " + (error.message || error));
-  }
+    win.document.open();win.document.write(cbmsStaffDocHTML(data,photo,logo));win.document.close();win.focus();
+  }catch(error){console.error("Staff declaration print error:",error);win.close();alert("Form could not be prepared: "+(error.message||error));}
 }
 function cbmsExportStaffDirectory(){
-  if(!cbmsStaffDirectoryRows.length){ alert("Pehle staff records load karein."); return; }
-  const data = [["Staff ID","Name","Role","Block","Mobile","Email","Status"], ...cbmsStaffDirectoryRows.map(record => [record.staffId,record.name,record.role,record.block,record.mobile,record.email,record.status])];
-  const csv = "\uFEFF" + data.map(row => row.map(value => '"' + String(value ?? "").replace(/"/g,'""') + '"').join(",")).join("\r\n");
-  const url = URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));
-  const link = document.createElement("a"); link.href = url; link.download = "CBMS_Staff_Directory.csv"; link.click(); URL.revokeObjectURL(url);
+  if(!cbmsStaffDirectoryRows.length){alert("Pehle staff records load karein.");return;}
+  const keys=[...new Set(cbmsStaffDirectoryRows.flatMap(r=>Object.keys(r.raw||{})))];
+  const headers=["Role",...keys];
+  const data=[headers,...cbmsStaffDirectoryRows.map(r=>[r.role,...keys.map(k=>{const v=r.raw?.[k];return typeof v==="object"?JSON.stringify(v):v??"";})])];
+  const csv="\uFEFF"+data.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+  const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));
+  const link=document.createElement("a");link.href=url;link.download="CBMS_Complete_Staff_Records.csv";link.click();URL.revokeObjectURL(url);
 }
 initialize();
 
