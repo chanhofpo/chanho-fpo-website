@@ -198,6 +198,7 @@ tr:nth-child(even) td{background:#fafcfd}
     <button class="sidebar-link" data-title="System Backup" onclick="showOfficerPanel('backupPanel',this)"><span class="ico">💾</span>System Backup</button>
     <button class="sidebar-link" data-title="Farmer Applications" onclick="showOfficerPanel('farmersPanel',this)"><span class="ico">🌾</span>Farmer Applications</button>
     <button class="sidebar-link" data-title="Download Farmer Lists" onclick="showOfficerPanel('downloadsPanel',this)"><span class="ico">⬇</span>Download Reports</button>
+    <button class="sidebar-link" data-title="Staff Management" onclick="showOfficerPanel(&quot;staffManagementPanel&quot;,this);cbmsLoadStaffDirectory()"><span class="ico">👥</span>Staff Management</button>
   </nav>
 </aside>
 
@@ -220,6 +221,26 @@ tr:nth-child(even) td{background:#fafcfd}
 <main class="content">
   <div id="message" class="message"></div>
 
+  <section id="staffManagementPanel" class="portal-panel">
+    <div class="section">
+      <h2>Staff Management — All Staff Records</h2>
+      <p class="section-note">Officer-only directory. Existing Admin, Block Coordinator and Accountant registrations are displayed here.</p>
+      <div class="cbms-dir-cards">
+        <div class="cbms-dir-card"><small>Total Staff</small><strong id="staffTotal">0</strong></div>
+        <div class="cbms-dir-card"><small>Active</small><strong id="staffActive">0</strong></div>
+        <div class="cbms-dir-card"><small>Inactive</small><strong id="staffInactive">0</strong></div>
+      </div>
+      <div class="cbms-dir-filters" style="grid-template-columns:2fr 1fr 1fr auto">
+        <input id="staffSearch" placeholder="Search name, Staff ID, mobile..." oninput="cbmsRenderStaffDirectory()">
+        <select id="staffRoleFilter" onchange="cbmsRenderStaffDirectory()"><option value="">All Roles</option><option>Admin</option><option>Block Coordinator</option><option>Accountant</option></select>
+        <select id="staffStatusFilter" onchange="cbmsRenderStaffDirectory()"><option value="">All Status</option><option>Active</option><option>Inactive</option></select>
+        <button class="primary-btn" onclick="cbmsLoadStaffDirectory()">Refresh</button>
+      </div>
+      <button class="primary-btn" style="margin:10px 0" onclick="cbmsExportStaffDirectory()">Download CSV</button>
+      <div id="staffDirectoryMessage" class="section-note">Click Refresh to load staff records.</div>
+      <div class="table-wrap"><table class="cbms-dir-table"><thead><tr><th>Staff ID</th><th>Name</th><th>Role</th><th>Block</th><th>Mobile</th><th>Email</th><th>Status</th></tr></thead><tbody id="staffDirectoryBody"><tr><td colspan="7">No staff loaded yet.</td></tr></tbody></table></div>
+    </div>
+  </section>
   <section id="dashboardPanel" class="portal-panel active">
     <div class="portal-card">
       <div class="portal-card-title">ABOUT OFFICER DASHBOARD</div>
@@ -4974,6 +4995,52 @@ document.getElementById("cbmsMgmtAssignment")?.addEventListener("change", cbmsMg
 document.getElementById("cbmsMgmtStatusAdmin")?.addEventListener("change", cbmsMgmtUpdateStatusBox);
 
 
+// Officer-only staff directory: reads existing registered staff records.
+let cbmsStaffDirectoryRows = [];
+function cbmsStaffSafe(value){ return escapeHtml(value == null ? "" : String(value)); }
+async function cbmsLoadStaffDirectory(){
+  const message = document.getElementById("staffDirectoryMessage");
+  const body = document.getElementById("staffDirectoryBody");
+  if(message) message.textContent = "Loading staff records...";
+  try {
+    const sources = [
+      {table:"admins", role:"Admin", id:"admin_id", fields:"admin_id,name,block,mobile,email,status"},
+      {table:"block_coordinators", role:"Block Coordinator", id:"coordinator_id", fields:"coordinator_id,name,block,mobile,email,status"},
+      {table:"accountants", role:"Accountant", id:"accountant_id", fields:"accountant_id,name,mobile,email,status"}
+    ];
+    const groups = await Promise.all(sources.map(async source => {
+      const result = await db.from(source.table).select(source.fields).order(source.id,{ascending:true});
+      if(result.error) throw new Error(source.table + ": " + result.error.message);
+      return (result.data || []).map(record => ({staffId:record[source.id] || "", name:record.name || "", role:source.role, block:record.block || "", mobile:record.mobile || "", email:record.email || "", status:record.status || "Unknown"}));
+    }));
+    cbmsStaffDirectoryRows = groups.flat();
+    cbmsRenderStaffDirectory();
+    if(message) message.textContent = "Loaded " + cbmsStaffDirectoryRows.length + " staff records."; 
+  } catch(error) {
+    console.error("Staff directory error:", error);
+    if(message) message.textContent = "Staff list load nahi hui: " + (error.message || String(error));
+    if(body) body.innerHTML = '<tr><td colspan="7">Unable to load staff records. Check table access/policies.</td></tr>';
+  }
+}
+function cbmsRenderStaffDirectory(){
+  const query = (document.getElementById("staffSearch")?.value || "").toLowerCase().trim();
+  const role = document.getElementById("staffRoleFilter")?.value || "";
+  const status = document.getElementById("staffStatusFilter")?.value || "";
+  const rows = cbmsStaffDirectoryRows.filter(record => (!role || record.role === role) && (!status || String(record.status).toLowerCase() === status.toLowerCase()) && (!query || [record.staffId,record.name,record.role,record.block,record.mobile,record.email].join(" ").toLowerCase().includes(query)));
+  document.getElementById("staffTotal").textContent = cbmsStaffDirectoryRows.length;
+  document.getElementById("staffActive").textContent = cbmsStaffDirectoryRows.filter(record => String(record.status).toLowerCase() === "active").length;
+  document.getElementById("staffInactive").textContent = cbmsStaffDirectoryRows.filter(record => String(record.status).toLowerCase() === "inactive").length;
+  const body = document.getElementById("staffDirectoryBody");
+  if(!body) return;
+  body.innerHTML = rows.length ? rows.map(record => "<tr><td>"+cbmsStaffSafe(record.staffId)+"</td><td>"+cbmsStaffSafe(record.name)+"</td><td>"+cbmsStaffSafe(record.role)+"</td><td>"+cbmsStaffSafe(record.block || "-")+"</td><td>"+cbmsStaffSafe(record.mobile || "-")+"</td><td>"+cbmsStaffSafe(record.email || "-")+"</td><td>"+cbmsStaffSafe(record.status)+"</td></tr>").join("") : '<tr><td colspan="7">No matching staff records.</td></tr>';
+}
+function cbmsExportStaffDirectory(){
+  if(!cbmsStaffDirectoryRows.length){ alert("Pehle staff records load karein."); return; }
+  const data = [["Staff ID","Name","Role","Block","Mobile","Email","Status"], ...cbmsStaffDirectoryRows.map(record => [record.staffId,record.name,record.role,record.block,record.mobile,record.email,record.status])];
+  const csv = "\uFEFF" + data.map(row => row.map(value => '"' + String(value ?? "").replace(/"/g,'""') + '"').join(",")).join("\r\n");
+  const url = URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));
+  const link = document.createElement("a"); link.href = url; link.download = "CBMS_Staff_Directory.csv"; link.click(); URL.revokeObjectURL(url);
+}
 initialize();
 
 
