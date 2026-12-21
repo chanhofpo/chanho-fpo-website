@@ -829,7 +829,24 @@ tr:nth-child(even) td{background:#fafcfd}
   </section>
 
   <section id="downloadsPanel" class="portal-panel">
-    <div class="section"><h2>Download Farmer Lists</h2><p class="section-note">Approved, Reject aur Pending list Excel ya PDF me download karein.</p>
+    <div class="section"><h2>Download Farmer Lists</h2><p class="section-note">Pehle filter lagayein, phir sirf chune hue farmers ki list download karein. Filter na lagane par sabhi records aayenge.</p>
+      <div class="section" style="background:#f8fbfd;border:1px solid var(--line);padding:12px;margin-bottom:14px">
+        <h3 style="margin:0 0 12px;color:var(--blue3)">Filter Farmer Records</h3>
+        <div class="cbms-dir-filters" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+          <div><label>Block</label><select id="officerDownloadBlock" onchange="officerDownloadBlockChanged()"><option value="">All Blocks</option></select></div>
+          <div><label>Panchayat</label><select id="officerDownloadPanchayat" onchange="officerDownloadPanchayatChanged()"><option value="">All Panchayats</option></select></div>
+          <div><label>Village</label><select id="officerDownloadVillage"><option value="">All Villages</option></select></div>
+          <div><label>Application Status</label><select id="officerDownloadStatus"><option value="">All Status</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="pending">Pending</option></select></div>
+          <div><label>Registration From</label><input id="officerDownloadFrom" type="date"></div>
+          <div><label>Registration To</label><input id="officerDownloadTo" type="date"></div>
+          <div style="grid-column:1/-1"><label>Search Name / Registration No. / Mobile</label><input id="officerDownloadSearch" type="search" placeholder="Type name, registration number or mobile"></div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px">
+          <button class="primary-btn" type="button" onclick="officerApplyDownloadFilters()">Apply Filters</button>
+          <button class="action-btn btn-close" type="button" onclick="officerResetDownloadFilters()">Clear Filters</button>
+          <strong id="officerDownloadCount" style="font-size:12px;color:var(--blue3)">All records selected</strong>
+        </div>
+      </div>
       <div class="download-grid">
         <div class="download-card"><h3>Approved List</h3><div class="download-buttons"><button class="download-btn btn-excel" onclick="downloadOfficerFarmerList('approved','excel')">📊 Excel</button><button class="download-btn btn-pdf" onclick="downloadOfficerFarmerList('approved','pdf')">📄 PDF</button></div></div>
         <div class="download-card"><h3>Reject List</h3><div class="download-buttons"><button class="download-btn btn-excel" onclick="downloadOfficerFarmerList('rejected','excel')">📊 Excel</button><button class="download-btn btn-pdf" onclick="downloadOfficerFarmerList('rejected','pdf')">📄 PDF</button></div></div>
@@ -1398,6 +1415,8 @@ async function loadFarmers(){
 
     officerFarmers =
         data || [];
+
+    officerInitDownloadFilters();
 
 
     /* SUMMARY */
@@ -3635,13 +3654,79 @@ async function registerBlockCoordinator(){
    OFFICER DOWNLOAD LISTS
 ========================= */
 
-function getOfficerDownloadFarmers(type){
-    return officerFarmers.filter(function(farmer){
-        const status = String(farmer.status || "").trim().toLowerCase();
-        if(type === "approved") return status === "approved";
-        if(type === "rejected") return status.includes("rejected");
-        return status !== "approved" && !status.includes("rejected");
+function officerDownloadStatusMatches(farmer, type){
+    const status = String(farmer.status || "").trim().toLowerCase();
+    if(type === "approved") return status === "approved";
+    if(type === "rejected") return status.includes("rejected");
+    if(type === "pending") return status !== "approved" && !status.includes("rejected");
+    return true;
+}
+function officerDownloadDate(farmer){
+    const value = farmer.registered_at || farmer.created_at || "";
+    if(!value) return "";
+    const d = new Date(value);
+    if(Number.isNaN(d.getTime())) return "";
+    return d.toISOString().slice(0,10);
+}
+function officerDownloadFilteredBase(){
+    const block = document.getElementById("officerDownloadBlock")?.value || "";
+    const panchayat = document.getElementById("officerDownloadPanchayat")?.value || "";
+    const village = document.getElementById("officerDownloadVillage")?.value || "";
+    const status = document.getElementById("officerDownloadStatus")?.value || "";
+    const from = document.getElementById("officerDownloadFrom")?.value || "";
+    const to = document.getElementById("officerDownloadTo")?.value || "";
+    const search = (document.getElementById("officerDownloadSearch")?.value || "").trim().toLowerCase();
+    return officerFarmers.filter(function(f){
+        if(block && String(f.block || "") !== block) return false;
+        if(panchayat && String(f.panchayat || "") !== panchayat) return false;
+        if(village && String(f.village || "") !== village) return false;
+        if(status && !officerDownloadStatusMatches(f,status)) return false;
+        const date = officerDownloadDate(f);
+        if(from && (!date || date < from)) return false;
+        if(to && (!date || date > to)) return false;
+        if(search && ![f.name,f.registration_no,f.mobile].join(" ").toLowerCase().includes(search)) return false;
+        return true;
     });
+}
+function getOfficerDownloadFarmers(type){
+    return officerDownloadFilteredBase().filter(f => officerDownloadStatusMatches(f,type));
+}
+function officerSetDownloadOptions(id, values, firstLabel){
+    const el = document.getElementById(id);
+    if(!el) return;
+    const previous = el.value;
+    const unique = [...new Set(values.map(v => String(v || "").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+    el.innerHTML = '<option value="">'+firstLabel+'</option>' + unique.map(v=>'<option value="'+escapeHtml(v)+'">'+escapeHtml(v)+'</option>').join("");
+    if(unique.includes(previous)) el.value = previous;
+}
+function officerInitDownloadFilters(){
+    officerSetDownloadOptions("officerDownloadBlock", officerFarmers.map(f=>f.block), "All Blocks");
+    officerDownloadBlockChanged();
+    officerUpdateDownloadCount();
+}
+function officerDownloadBlockChanged(){
+    const block = document.getElementById("officerDownloadBlock")?.value || "";
+    const rows = officerFarmers.filter(f=>!block || String(f.block || "")===block);
+    officerSetDownloadOptions("officerDownloadPanchayat", rows.map(f=>f.panchayat), "All Panchayats");
+    officerDownloadPanchayatChanged();
+}
+function officerDownloadPanchayatChanged(){
+    const block = document.getElementById("officerDownloadBlock")?.value || "";
+    const panchayat = document.getElementById("officerDownloadPanchayat")?.value || "";
+    const rows = officerFarmers.filter(f=>(!block || String(f.block || "")===block) && (!panchayat || String(f.panchayat || "")===panchayat));
+    officerSetDownloadOptions("officerDownloadVillage", rows.map(f=>f.village), "All Villages");
+}
+function officerUpdateDownloadCount(){
+    const rows = officerDownloadFilteredBase();
+    const count = document.getElementById("officerDownloadCount");
+    if(count) count.textContent = rows.length + " farmer record(s) match the filters";
+}
+function officerApplyDownloadFilters(){ officerUpdateDownloadCount(); }
+function officerResetDownloadFilters(){
+    ["officerDownloadBlock","officerDownloadPanchayat","officerDownloadVillage","officerDownloadStatus","officerDownloadFrom","officerDownloadTo","officerDownloadSearch"].forEach(id=>{
+        const el=document.getElementById(id); if(el) el.value="";
+    });
+    officerInitDownloadFilters();
 }
 
 function getOfficerListTitle(type){
@@ -3651,6 +3736,7 @@ function getOfficerListTitle(type){
 }
 
 function downloadOfficerFarmerList(type, format){
+    officerUpdateDownloadCount();
     const farmers = getOfficerDownloadFarmers(type);
     if(!farmers.length){
         alert("Is category me koi farmer nahi mila.");
