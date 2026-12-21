@@ -238,7 +238,7 @@ tr:nth-child(even) td{background:#fafcfd}
       </div>
       <button class="primary-btn" style="margin:10px 0" onclick="cbmsExportStaffDirectory()">Download CSV</button>
       <div id="staffDirectoryMessage" class="section-note">Click Refresh to load staff records.</div>
-      <div class="table-wrap"><table class="cbms-dir-table"><thead><tr><th>Staff ID</th><th>Name</th><th>Role</th><th>Block</th><th>Mobile</th><th>Email</th><th>Status</th></tr></thead><tbody id="staffDirectoryBody"><tr><td colspan="7">No staff loaded yet.</td></tr></tbody></table></div>
+      <div class="table-wrap"><table class="cbms-dir-table"><thead><tr><th>Staff ID</th><th>Name</th><th>Role</th><th>Block</th><th>Mobile</th><th>Email</th><th>Status</th><th>Self Declaration</th></tr></thead><tbody id="staffDirectoryBody"><tr><td colspan="8">No staff loaded yet.</td></tr></tbody></table></div>
     </div>
   </section>
   <section id="dashboardPanel" class="portal-panel active">
@@ -5032,7 +5032,32 @@ function cbmsRenderStaffDirectory(){
   document.getElementById("staffInactive").textContent = cbmsStaffDirectoryRows.filter(record => String(record.status).toLowerCase() === "inactive").length;
   const body = document.getElementById("staffDirectoryBody");
   if(!body) return;
-  body.innerHTML = rows.length ? rows.map(record => "<tr><td>"+cbmsStaffSafe(record.staffId)+"</td><td>"+cbmsStaffSafe(record.name)+"</td><td>"+cbmsStaffSafe(record.role)+"</td><td>"+cbmsStaffSafe(record.block || "-")+"</td><td>"+cbmsStaffSafe(record.mobile || "-")+"</td><td>"+cbmsStaffSafe(record.email || "-")+"</td><td>"+cbmsStaffSafe(record.status)+"</td></tr>").join("") : '<tr><td colspan="7">No matching staff records.</td></tr>';
+  body.innerHTML = rows.length ? rows.map(record => "<tr><td>"+cbmsStaffSafe(record.staffId)+"</td><td>"+cbmsStaffSafe(record.name)+"</td><td>"+cbmsStaffSafe(record.role)+"</td><td>"+cbmsStaffSafe(record.block || "-")+"</td><td>"+cbmsStaffSafe(record.mobile || "-")+"</td><td>"+cbmsStaffSafe(record.email || "-")+"</td><td>"+cbmsStaffSafe(record.status)+"</td><td><button class=\"download-btn btn-doc\" onclick=\"cbmsPrintDirectoryDeclaration(\'"+encodeURIComponent(record.staffId)+"\')\">Download</button></td></tr>").join("") : '<tr><td colspan="8">No matching staff records.</td></tr>';
+}
+async function cbmsPrintDirectoryDeclaration(encodedStaffId){
+  const staffId = decodeURIComponent(encodedStaffId || "");
+  const record = cbmsStaffDirectoryRows.find(item => String(item.staffId) === staffId);
+  if(!record){ alert("Staff record not found. Refresh the directory and try again."); return; }
+  // Open synchronously from the button click so the browser does not block the print window.
+  const win = window.open("", "_blank");
+  if(!win){ alert("Please allow pop-ups for this website to download/print the declaration."); return; }
+  try {
+    const logo = await cbmsStaffPrintLogo();
+    const data = {
+      staffId:record.staffId, name:record.name, role:record.role, mobile:record.mobile,
+      email:record.email, block:record.block, father:"", dob:"", gender:"", pan:"",
+      aadhaar:"", joinDate:"", panchayat:"", village:"", bank:"", account:"",
+      ifsc:"", address:""
+    };
+    win.document.open();
+    win.document.write(cbmsStaffDocHTML(data, "", logo));
+    win.document.close();
+    win.focus();
+  } catch(error) {
+    console.error("Staff declaration print error:", error);
+    win.close();
+    alert("Self Declaration form could not be prepared: " + (error.message || error));
+  }
 }
 function cbmsExportStaffDirectory(){
   if(!cbmsStaffDirectoryRows.length){ alert("Pehle staff records load karein."); return; }
