@@ -5123,7 +5123,7 @@ initialize();
 const cbmsStaffPrintForms = new Map();
 function cbmsPrintEscape(v){return String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function cbmsDataURL(file){return new Promise((resolve,reject)=>{if(!file){resolve("");return;}const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||""));reader.onerror=()=>reject(new Error("Photo preview failed"));reader.readAsDataURL(file);});}
-function cbmsMask(v){const t=String(v||"").replace(/\s/g,"");return t?"XXXX"+t.slice(-4):"Not provided";}
+function cbmsMask(v){const t=String(v||"").trim();return t||"Not provided";}
 
 /* Use the exact official FPO logo already displayed by this dashboard.
    Embed it as a data URL so the separate A4 print window can print reliably. */
