@@ -2674,13 +2674,13 @@ function openRejectByIndex(index){
 
     if(
         status !== "verified" &&
-        !status.includes(
-            "pending officer"
-        )
+        !status.includes("pending officer") &&
+        status !== "pending admin verification" &&
+        status !== "pending block coordinator verification"
     ){
 
         showError(
-            "This farmer is not pending Officer approval."
+            "This farmer is not awaiting Officer decision."
         );
 
         return;
