@@ -334,6 +334,8 @@ hr{border:0;border-top:1px solid var(--border);margin:16px 0}
         <span class="group-arrow">▾</span>
       </button>
       <div class="sidebar-group-menu">
+        <button class="sidebar-link" data-title="MIS – Farmer Registration"
+          onclick="showPanel('misFarmerRegistrationPanel',this)"><span class="ico">📝</span>MIS – Farmer Registration</button>
         <button class="sidebar-link" data-title="Approved Farmers & Payment"
           onclick="showPanel('approvedFarmersPanel',this);cbmsLoadApprovedFarmers()"><span class="ico">💳</span>Approved Farmers &amp; Payment</button>
         <button class="sidebar-link" data-title="Farmer Performance"
@@ -1971,6 +1973,17 @@ hr{border:0;border-top:1px solid var(--border);margin:16px 0}
 </section>
 
 <!-- CBMS 2026-10-28: Farmer Payments & Performance (NO LOAN CODE) -->
+<section id="misFarmerRegistrationPanel" class="portal-panel">
+  <div class="section">
+    <h2>MIS – Farmer Registration</h2>
+    <div class="section-body">
+      <div class="note">Active Accountant ही किसान का नया MIS Registration कर सकता है। पहले ₹1,000 सदस्यता भुगतान प्राप्त होने की पुष्टि करें। Submit के बाद आवेदन सीधे Officer Dashboard में जाएगा और Payment Receipt प्रिंट की जा सकेगी।</div>
+      <iframe title="Accountant MIS Farmer Registration" src="accountant-mis-registration.html" loading="lazy"
+        style="display:block;width:100%;height:1250px;border:1px solid var(--border);border-radius:10px;background:#fff;margin-top:14px"></iframe>
+    </div>
+  </div>
+</section>
+
 <section id="approvedFarmersPanel" class="portal-panel">
   <div class="section">
     <h2>Approved Farmers — Membership Payment</h2>
