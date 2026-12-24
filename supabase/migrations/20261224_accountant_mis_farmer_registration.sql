@@ -185,4 +185,88 @@ REVOKE ALL ON FUNCTION public.register_farmer_auto(
     text,text,text,text,text,text,text,text,text,text,text,date
 ) FROM PUBLIC, anon, authenticated;
 
+
+-- Admins can read every farmer in their currently assigned Panchayat(s),
+-- including MIS records created before the Panchayat was assigned. Historical
+-- farmer rows and their admin_id/status values are not modified.
+CREATE OR REPLACE FUNCTION public.cbms_admin_farmer_list()
+RETURNS SETOF public.farmer
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+BEGIN
+    IF auth.uid() IS NULL OR NOT EXISTS (
+        SELECT 1
+          FROM public.admins a
+         WHERE a.auth_user_id = auth.uid()
+           AND lower(btrim(coalesce(a.status, ''))) = 'active'
+    ) THEN
+        RAISE EXCEPTION 'Active Admin login required.' USING ERRCODE = '42501';
+    END IF;
+
+    RETURN QUERY
+    SELECT f.*
+      FROM public.farmer f
+     WHERE EXISTS (
+        SELECT 1
+          FROM public.admins a
+          LEFT JOIN public.admin_area_assignments aa
+            ON aa.admin_id = a.admin_id
+           AND lower(btrim(coalesce(aa.status, ''))) = 'active'
+         WHERE a.auth_user_id = auth.uid()
+           AND lower(btrim(coalesce(a.status, ''))) = 'active'
+           AND (
+                f.admin_id = a.admin_id
+                OR (
+                    aa.admin_id IS NOT NULL
+                    AND lower(btrim(coalesce(aa.block, ''))) = lower(btrim(coalesce(f.block, '')))
+                    AND lower(btrim(coalesce(aa.panchayat, ''))) = lower(btrim(coalesce(f.panchayat, '')))
+                )
+           )
+     )
+     ORDER BY f.registered_at DESC NULLS LAST;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.cbms_admin_farmer_list() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.cbms_admin_farmer_list() TO authenticated;
+
+-- Block Coordinators get a read-only list for their entire assigned Block.
+-- to_jsonb keeps the check compatible with the existing blocks array without
+-- requiring a particular SQL array/JSON representation.
+CREATE OR REPLACE FUNCTION public.cbms_coordinator_block_farmer_list(p_block text)
+RETURNS SETOF public.farmer
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+BEGIN
+    IF auth.uid() IS NULL OR NULLIF(btrim(p_block), '') IS NULL OR NOT EXISTS (
+        SELECT 1
+          FROM public.block_coordinators bc
+         WHERE bc.auth_user_id = auth.uid()
+           AND lower(btrim(coalesce(bc.status, ''))) = 'active'
+           AND (
+                lower(btrim(coalesce(to_jsonb(bc)->>'primary_block', ''))) = lower(btrim(p_block))
+                OR COALESCE(to_jsonb(bc)->'blocks', '[]'::jsonb) ? p_block
+           )
+    ) THEN
+        RAISE EXCEPTION 'This Block is not assigned to the active Block Coordinator.'
+          USING ERRCODE = '42501';
+    END IF;
+
+    RETURN QUERY
+    SELECT f.*
+      FROM public.farmer f
+     WHERE lower(btrim(coalesce(f.block, ''))) = lower(btrim(p_block))
+     ORDER BY f.registered_at DESC NULLS LAST;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.cbms_coordinator_block_farmer_list(text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.cbms_coordinator_block_farmer_list(text) TO authenticated;
+
 NOTIFY pgrst, 'reload schema';
