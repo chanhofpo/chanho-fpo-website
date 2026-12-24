@@ -1321,6 +1321,7 @@ async function finalSubmitRegistration(){
         document.getElementById("previewPanel").style.display = "none";
         form.style.display = "block";
         form.reset();
+        document.getElementById("misPaymentConfirmed").checked = false;
         resetSelect(panchayatSelect,"Select Panchayat");
         resetSelect(villageSelect,"Select Village");
         panchayatSelect.disabled = true;
