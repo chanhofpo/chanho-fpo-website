@@ -289,6 +289,7 @@ DROP POLICY IF EXISTS "CBMS farmer registration upload" ON storage.objects;
 -- permissive (OR), so this restriction is necessary alongside the Accountant
 -- policy below; otherwise the older broad staff policy would bypass it.
 DROP POLICY IF EXISTS "CBMS staff upload documents" ON storage.objects;
+DROP POLICY IF EXISTS "CBMS staff upload non-registration documents" ON storage.objects;
 CREATE POLICY "CBMS staff upload non-registration documents"
 ON storage.objects
 FOR INSERT
@@ -301,6 +302,7 @@ WITH CHECK (
   )
 );
 
+DROP POLICY IF EXISTS "Allow active Accountant farmer document uploads" ON storage.objects;
 CREATE POLICY "Allow active Accountant farmer document uploads"
 ON storage.objects
 FOR INSERT
