@@ -1495,9 +1495,9 @@ async function loadFarmers(){
 
                 return (
                     s === "verified" ||
-                    s.includes(
-                        "pending officer"
-                    )
+                    s.includes("pending officer") ||
+                    s === "pending admin verification" ||
+                    s === "pending block coordinator verification"
                 );
 
             }
