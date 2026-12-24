@@ -1128,7 +1128,9 @@ async function cbmsPrintFarmer(id){
   },1200);
 }
 async function cbmsPrintFarmerFromModal(){ if(cbmsSelectedFarmerForPrint)await cbmsPrintFarmer(cbmsSelectedFarmerForPrint.id); }
-async function verifyFarmer(id){\n  msg("Block Coordinator ke liye Farmer Verification band hai. Final approval Officer karega.","error"); return;\n  /* legacy implementation retained but unreachable */
+async function verifyFarmer(id){
+  msg("Block Coordinator ke liye Farmer Verification band hai. Final approval Officer karega.","error"); return;
+  /* legacy implementation retained but unreachable */
   const farmer=farmers.find(f=>String(f.id)===String(id));
   if(!farmer){msg("Farmer record nahi mila.","error");return}
   const status=String(farmer.status||"").trim().toLowerCase();
