@@ -363,6 +363,11 @@ BEGIN
           USING ERRCODE = '42501';
     END IF;
 
+    IF p_officer_id IS NOT NULL AND btrim(p_officer_id) <> v_officer_id THEN
+        RAISE EXCEPTION 'Officer ID does not match the authenticated Officer.'
+          USING ERRCODE = '42501';
+    END IF;
+
     IF NULLIF(btrim(p_registration_no), '') IS NULL
        OR v_decision NOT IN ('approved', 'rejected') THEN
         RAISE EXCEPTION 'Invalid farmer decision request.' USING ERRCODE = '22023';
