@@ -409,4 +409,35 @@ $function$;
 REVOKE ALL ON FUNCTION public.cbms_officer_farmer_decision_direct(text,text,text,text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.cbms_officer_farmer_decision_direct(text,text,text,text) TO authenticated;
 
+
+-- Enforce Accountant-only creation at the table boundary as well. This prevents
+-- anonymous, Admin, or Block Coordinator clients from inserting farmer rows
+-- through any alternate REST/RPC path. The MIS RPC runs with the Accountant's
+-- auth.uid() and therefore passes this guard.
+CREATE OR REPLACE FUNCTION public.cbms_guard_farmer_inserts()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+BEGIN
+    IF auth.uid() IS NULL OR NOT EXISTS (
+        SELECT 1
+          FROM public.accountants a
+         WHERE a.auth_user_id = auth.uid()
+           AND lower(btrim(coalesce(a.status, ''))) = 'active'
+    ) THEN
+        RAISE EXCEPTION 'Only an Active Accountant can create a farmer registration through MIS.'
+          USING ERRCODE = '42501';
+    END IF;
+    RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS trg_cbms_guard_farmer_inserts ON public.farmer;
+CREATE TRIGGER trg_cbms_guard_farmer_inserts
+BEFORE INSERT ON public.farmer
+FOR EACH ROW
+EXECUTE FUNCTION public.cbms_guard_farmer_inserts();
+
 NOTIFY pgrst, 'reload schema';
