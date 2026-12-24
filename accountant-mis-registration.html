@@ -1440,22 +1440,13 @@ function openPaymentReceipt(){
     }
 
 
-    const status =
-        String(
-            currentFarmerData.status || ""
-        )
-        .trim()
-        .toLowerCase();
-
+    const farmer =
+        currentFarmerData;
 
     if(!farmer.mis_payment_confirmed){
         alert("Payment confirmation available nahi hai.");
         return;
     }
-
-
-    const farmer =
-        currentFarmerData;
 
     const receiptNo =
         getReceiptNumber(
