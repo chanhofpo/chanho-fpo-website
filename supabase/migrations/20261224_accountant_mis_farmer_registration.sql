@@ -320,6 +320,71 @@ WITH CHECK (
   )
 );
 
+
+-- Scope authenticated staff document reads to the farmer rows they are allowed
+-- to view. Officer and Accountant retain full farmer-document access; Admin
+-- is limited to assigned Panchayat(s), and Block Coordinator to assigned Block.
+CREATE OR REPLACE FUNCTION public.cbms_can_read_farmer_document(p_name text)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+    SELECT
+      COALESCE(public.cbms_is_active_officer(), false)
+      OR COALESCE(public.cbms_is_active_accountant(), false)
+      OR EXISTS (
+        SELECT 1
+          FROM public.farmer f
+         WHERE p_name IS NOT NULL
+           AND (
+             COALESCE(f.photo_url, '') = p_name OR right(COALESCE(f.photo_url, ''), length(p_name)) = p_name
+             OR COALESCE(f.signature_url, '') = p_name OR right(COALESCE(f.signature_url, ''), length(p_name)) = p_name
+             OR COALESCE(f.aadhar_url, '') = p_name OR right(COALESCE(f.aadhar_url, ''), length(p_name)) = p_name
+             OR COALESCE(f.form_url, '') = p_name OR right(COALESCE(f.form_url, ''), length(p_name)) = p_name
+             OR COALESCE(f.land_record_url, '') = p_name OR right(COALESCE(f.land_record_url, ''), length(p_name)) = p_name
+             OR COALESCE(f.bank_passbook_url, '') = p_name OR right(COALESCE(f.bank_passbook_url, ''), length(p_name)) = p_name
+           )
+           AND (
+             EXISTS (
+               SELECT 1
+                 FROM public.admins a
+                 JOIN public.admin_area_assignments aa ON aa.admin_id = a.admin_id
+                WHERE a.auth_user_id = auth.uid()
+                  AND lower(btrim(coalesce(a.status, ''))) = 'active'
+                  AND lower(btrim(coalesce(aa.status, ''))) = 'active'
+                  AND lower(btrim(coalesce(aa.block, ''))) = lower(btrim(coalesce(f.block, '')))
+                  AND lower(btrim(coalesce(aa.panchayat, ''))) = lower(btrim(coalesce(f.panchayat, '')))
+             )
+             OR EXISTS (
+               SELECT 1
+                 FROM public.block_coordinators bc
+                WHERE bc.auth_user_id = auth.uid()
+                  AND lower(btrim(coalesce(bc.status, ''))) = 'active'
+                  AND (
+                    lower(btrim(coalesce(bc.primary_block, ''))) = lower(btrim(coalesce(f.block, '')))
+                    OR lower(btrim(coalesce(bc.block, ''))) = lower(btrim(coalesce(f.block, '')))
+                  )
+             )
+           )
+      );
+$function$;
+
+REVOKE ALL ON FUNCTION public.cbms_can_read_farmer_document(text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.cbms_can_read_farmer_document(text) TO authenticated;
+
+DROP POLICY IF EXISTS "CBMS staff secure document access" ON storage.objects;
+DROP POLICY IF EXISTS "CBMS scoped staff farmer document access" ON storage.objects;
+CREATE POLICY "CBMS scoped staff farmer document access"
+ON storage.objects
+FOR SELECT
+TO authenticated
+USING (
+  bucket_id = 'farmer-documents'
+  AND public.cbms_can_read_farmer_document(name)
+);
+
 -- Prevent Admin / Block Coordinator sessions from changing historical or new
 -- farmer verification stages. Officer remains the only role allowed to make
 -- a status decision. This is an UPDATE guard; no existing row is rewritten.
