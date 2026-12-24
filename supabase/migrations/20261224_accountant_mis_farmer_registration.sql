@@ -332,4 +332,76 @@ BEGIN
 END;
 $block$;
 
+
+-- Officer can make the final decision directly on legacy pending records too.
+-- This avoids forcing old farmers through Admin/Coordinator verification again.
+CREATE OR REPLACE FUNCTION public.cbms_officer_farmer_decision_direct(
+    p_registration_no text,
+    p_decision text,
+    p_rejection_reason text,
+    p_officer_id text
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+DECLARE
+    v_officer_id text;
+    v_farmer record;
+    v_decision text := lower(btrim(coalesce(p_decision, '')));
+BEGIN
+    SELECT o.officer_id::text
+      INTO v_officer_id
+      FROM public.officers o
+     WHERE o.auth_user_id = auth.uid()
+       AND lower(btrim(coalesce(o.status, ''))) = 'active'
+     LIMIT 1;
+
+    IF v_officer_id IS NULL THEN
+        RAISE EXCEPTION 'Only an Active Officer can decide farmer applications.'
+          USING ERRCODE = '42501';
+    END IF;
+
+    IF NULLIF(btrim(p_registration_no), '') IS NULL
+       OR v_decision NOT IN ('approved', 'rejected') THEN
+        RAISE EXCEPTION 'Invalid farmer decision request.' USING ERRCODE = '22023';
+    END IF;
+
+    IF v_decision = 'rejected' AND NULLIF(btrim(p_rejection_reason), '') IS NULL THEN
+        RAISE EXCEPTION 'Rejection reason is required.' USING ERRCODE = '22023';
+    END IF;
+
+    UPDATE public.farmer f
+       SET status = CASE WHEN v_decision = 'approved' THEN 'Approved' ELSE 'Rejected by Officer' END,
+           officer_decision_at = now(),
+           officer_decision_by = v_officer_id,
+           officer_rejection_reason = CASE WHEN v_decision = 'rejected' THEN btrim(p_rejection_reason) ELSE NULL END
+     WHERE f.registration_no = btrim(p_registration_no)
+       AND lower(btrim(coalesce(f.status, ''))) IN (
+            'pending admin verification',
+            'pending block coordinator verification',
+            'pending officer approval',
+            'verified'
+       )
+    RETURNING f.* INTO v_farmer;
+
+    IF v_farmer.registration_no IS NULL THEN
+        RAISE EXCEPTION 'Farmer record not found or is not awaiting Officer decision.'
+          USING ERRCODE = 'P0002';
+    END IF;
+
+    RETURN jsonb_build_object(
+        'success', true,
+        'registration_no', v_farmer.registration_no,
+        'status', v_farmer.status,
+        'officer_decision_at', v_farmer.officer_decision_at,
+        'officer_decision_by', v_farmer.officer_decision_by
+    );
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.cbms_officer_farmer_decision_direct(text,text,text,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.cbms_officer_farmer_decision_direct(text,text,text,text) TO authenticated;
+
 NOTIFY pgrst, 'reload schema';
