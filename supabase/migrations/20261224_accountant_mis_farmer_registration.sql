@@ -420,16 +420,30 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path TO 'public'
 AS $function$
+DECLARE
+    v_accountant record;
 BEGIN
-    IF auth.uid() IS NULL OR NOT EXISTS (
-        SELECT 1
-          FROM public.accountants a
-         WHERE a.auth_user_id = auth.uid()
-           AND lower(btrim(coalesce(a.status, ''))) = 'active'
-    ) THEN
+    SELECT a.accountant_id, a.name
+      INTO v_accountant
+      FROM public.accountants a
+     WHERE a.auth_user_id = auth.uid()
+       AND lower(btrim(coalesce(a.status, ''))) = 'active'
+     LIMIT 1;
+
+    IF auth.uid() IS NULL OR v_accountant.accountant_id IS NULL THEN
         RAISE EXCEPTION 'Only an Active Accountant can create a farmer registration through MIS.'
           USING ERRCODE = '42501';
     END IF;
+
+    IF NEW.status IS DISTINCT FROM 'Pending Officer Approval'
+       OR NEW.mis_payment_confirmed IS DISTINCT FROM true
+       OR NEW.mis_registered_by_accountant_id IS DISTINCT FROM v_accountant.accountant_id::text THEN
+        RAISE EXCEPTION 'Farmer rows must be created through the payment-confirmed Accountant MIS workflow.'
+          USING ERRCODE = '42501';
+    END IF;
+
+    NEW.mis_registered_by_accountant_name := v_accountant.name;
+    NEW.mis_payment_confirmed_at := COALESCE(NEW.mis_payment_confirmed_at, now());
     RETURN NEW;
 END;
 $function$;
