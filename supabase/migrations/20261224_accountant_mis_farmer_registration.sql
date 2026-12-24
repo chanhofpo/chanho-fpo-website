@@ -102,7 +102,6 @@ BEGIN
        AND lower(btrim(coalesce(aa.panchayat, ''))) = lower(btrim(coalesce(p_panchayat, '')))
        AND lower(btrim(coalesce(aa.village, ''))) = lower(btrim(coalesce(p_village, '')))
        AND lower(btrim(coalesce(aa.status, ''))) = 'active'
-     ORDER BY aa.created_at DESC NULLS LAST
      LIMIT 1;
 
     v_joining_date := COALESCE(p_joining_date, CURRENT_DATE);
