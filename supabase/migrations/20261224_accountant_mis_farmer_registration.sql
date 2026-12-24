@@ -402,6 +402,9 @@ BEGIN
         OR to_jsonb(NEW)->'admin_rejection_reason' IS DISTINCT FROM to_jsonb(OLD)->'admin_rejection_reason'
         OR to_jsonb(NEW)->'block_coordinator_verified_at' IS DISTINCT FROM to_jsonb(OLD)->'block_coordinator_verified_at'
         OR to_jsonb(NEW)->'block_coordinator_verified_by' IS DISTINCT FROM to_jsonb(OLD)->'block_coordinator_verified_by'
+        OR to_jsonb(NEW)->'officer_decision_at' IS DISTINCT FROM to_jsonb(OLD)->'officer_decision_at'
+        OR to_jsonb(NEW)->'officer_decision_by' IS DISTINCT FROM to_jsonb(OLD)->'officer_decision_by'
+        OR to_jsonb(NEW)->'officer_rejection_reason' IS DISTINCT FROM to_jsonb(OLD)->'officer_rejection_reason'
     ) AND NOT EXISTS (
         SELECT 1
           FROM public.officers o
