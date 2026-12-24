@@ -504,12 +504,19 @@ SECURITY DEFINER
 SET search_path TO 'public'
 AS $function$
 BEGIN
-    IF auth.uid() IS NOT NULL AND EXISTS (
-        SELECT 1
-          FROM public.block_coordinators bc
-         WHERE bc.auth_user_id = auth.uid()
-           AND lower(btrim(coalesce(bc.status, ''))) = 'active'
-    ) THEN
+    IF auth.uid() IS NOT NULL
+       AND EXISTS (
+            SELECT 1
+              FROM public.block_coordinators bc
+             WHERE bc.auth_user_id = auth.uid()
+               AND lower(btrim(coalesce(bc.status, ''))) = 'active'
+       )
+       AND NOT EXISTS (
+            SELECT 1
+              FROM public.officers o
+             WHERE o.auth_user_id = auth.uid()
+               AND lower(btrim(coalesce(o.status, ''))) = 'active'
+       ) THEN
         RAISE EXCEPTION 'Block Coordinator farmer data access is read-only.'
           USING ERRCODE = '42501';
     END IF;
