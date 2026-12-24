@@ -248,7 +248,6 @@ button:disabled{
         text-align:center;
         gap:10px;
     }
-
     .header-brand{
         justify-content:center;
     }
@@ -497,7 +496,6 @@ button:disabled{
 </div>
 
 </div>
-
 <div class="section-title">4. Bank Details</div>
 
 <div class="grid">
@@ -747,8 +745,7 @@ ifscInput.addEventListener("input", function(){
             setBankFromIFSC(details.BANK);
             branchInput.value = details.BRANCH;
             ifscStatus.textContent = "✓ " + details.BANK + " — " + details.BRANCH;
-            ifscStatus.style.color = "#15803d";
-        }catch(error){
+            ifscStatus.style.color = "#15803d";        }catch(error){
             if(error.name === "AbortError") return;
             if(ifscInput.value !== enteredIFSC) return;
             ifscStatus.textContent = "IFSC की जानकारी नहीं मिली। Code जाँचें; जरूरत पड़ने पर Bank और Branch manually भरें।";
@@ -998,7 +995,6 @@ async function uploadFile(file,folder){
     Math.random()
     .toString(36)
     .substring(2,10);
-
     const filePath =
     folder + "/" +
     randomPart + "." +
@@ -1248,7 +1244,6 @@ async function finalSubmitRegistration(){
         finalBtn.textContent = "Registering Farmer...";
 
         if(!document.getElementById("misPaymentConfirmed").checked){ throw new Error("पहले पुष्टि करें कि सदस्यता भुगतान प्राप्त हो चुका है।"); }
-
         const {data,error} = await db.rpc("cbms_accountant_mis_register_farmer",{
             p_name:getValue("name"),
             p_father_name:getValue("father_name"),
@@ -1294,18 +1289,30 @@ async function finalSubmitRegistration(){
                 JSON.stringify(data);
         }
 
+        const paymentConfirmedAt =
+            (data && typeof data === "object" && data.payment_confirmed_at) ||
+            new Date().toISOString();
+
         currentFarmerData = {
             registration_no: String(registrationNumber),
             name: getValue("name"),
             father_name: getValue("father_name"),
             mobile: getValue("mobile"),
+            village,
+            panchayat,
+            block,
+            district: "Ranchi",
+            state: "Jharkhand",
             payment_mode: getValue("payment_mode"),
             status: "Pending Officer Approval",
-            officer_decision_at: new Date().toISOString(),
             mis_payment_confirmed: true,
-            mis_payment_confirmed_at: new Date().toISOString(),
-            mis_registered_by_accountant_id: currentAccountant?.accountant_id || "",
-            mis_registered_by_accountant_name: currentAccountant?.name || ""
+            mis_payment_confirmed_at: paymentConfirmedAt,
+            mis_registered_by_accountant_id:
+                (data && typeof data === "object" && data.accountant_id) ||
+                currentAccountant?.accountant_id || "",
+            mis_registered_by_accountant_name:
+                (data && typeof data === "object" && data.accountant_name) ||
+                currentAccountant?.name || ""
         };
         showMessage(
             "MIS Registration Successful!" +
@@ -1455,9 +1462,7 @@ function openPaymentReceipt(){
         );
 
     const receiptDate =
-        formatReceiptDate(
-            farmer.mis_payment_confirmed_at || farmer.officer_decision_at
-        );
+        formatReceiptDate(farmer.mis_payment_confirmed_at);
 
     const receiptQrText =
         "CBMS PAYMENT RECEIPT\n" +
@@ -1497,8 +1502,7 @@ function openPaymentReceipt(){
 <meta charset="UTF-8">
 <title>Payment Receipt - ${escapeReceiptHtml(receiptNo)}</title>
 
-<style>
-*{box-sizing:border-box}
+<style>*{box-sizing:border-box}
 
 body{
     margin:0;
@@ -1748,7 +1752,6 @@ body{
         max-width:none;
     }
 }
-
 @media(max-width:650px){
 
     .receipt-header{
@@ -1911,7 +1914,7 @@ body{
             <strong>Note:</strong><br>
 
             • यह रसीद FPO सदस्यता शुल्क के लिए जारी की गई है।<br>
-            • यह रसीद किसान के Final Officer Approval के बाद उपलब्ध कराई गई है।<br>
+            • यह रसीद ₹1,000 सदस्यता शुल्क प्राप्त होने और MIS Registration दर्ज होने पर जारी की गई है।\n            • किसान का आवेदन अभी Officer के Final Approval के लिए लंबित है।<br>
             • भविष्य में सत्यापन के लिए Registration Number सुरक्षित रखें।
 
         </div>
@@ -1921,7 +1924,7 @@ body{
 
             <div class="receipt-verify-text">
                 <strong>QR Verification</strong><br>
-                इस QR Code में Receipt No., Registration No., Farmer Name, Mobile, Status और Approval Date की जानकारी encode की गई है।
+                इस QR Code में Receipt No., Registration No., Farmer Name, Mobile, Status और भुगतान प्राप्ति की तारीख encode की गई है।
                 भविष्य में verification के लिए इस QR को scan किया जा सकता है।
             </div>
 
