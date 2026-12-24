@@ -163,27 +163,15 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.cbms_accountant_mis_register_farmer(
-    text,text,date,text,text,text,text,text,text,text,text,text,text,text,text,
-    text,text,text,text,text,text,text,text,text,text,text,date,boolean
-) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.cbms_accountant_mis_register_farmer(
-    text,text,date,text,text,text,text,text,text,text,text,text,text,text,text,
-    text,text,text,text,text,text,text,text,text,text,text,date,boolean
-) TO authenticated;
+REVOKE ALL ON FUNCTION public.cbms_accountant_mis_register_farmer(text,text,date,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,date,boolean) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.cbms_accountant_mis_register_farmer(text,text,date,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,date,boolean) TO authenticated;
 
 -- Retire the legacy public/Admin/BC registration RPC signatures. The new
 -- Accountant-only MIS RPC above is the only registration entry point after
 -- the coordinated UI migration is deployed.
-REVOKE ALL ON FUNCTION public.register_farmer_auto(
-    text,text,date,text,text,text,text,text,text,text,text,text,text,text,text,
-    text,text,text,text,text,text,text,text,text,text,text
-) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.register_farmer_auto(text,text,date,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text) FROM PUBLIC, anon, authenticated;
 
-REVOKE ALL ON FUNCTION public.register_farmer_auto(
-    text,text,date,text,text,text,text,text,text,text,text,text,text,text,text,
-    text,text,text,text,text,text,text,text,text,text,text,date
-) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.register_farmer_auto(text,text,date,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,date) FROM PUBLIC, anon, authenticated; FROM PUBLIC, anon, authenticated;
 
 
 -- Admins can read every farmer in their currently assigned Panchayat(s),
