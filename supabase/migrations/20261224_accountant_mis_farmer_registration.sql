@@ -257,4 +257,79 @@ $function$;
 REVOKE ALL ON FUNCTION public.cbms_coordinator_block_farmer_list(text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.cbms_coordinator_block_farmer_list(text) TO authenticated;
 
+
+-- Farmer documents can now be uploaded only by an active Accountant session.
+-- This closes the anonymous upload path previously used by public registration.
+DROP POLICY IF EXISTS "Allow farmer document uploads" ON storage.objects;
+CREATE POLICY "Allow active Accountant farmer document uploads"
+ON storage.objects
+FOR INSERT
+TO authenticated
+WITH CHECK (
+  bucket_id = 'farmer-documents'
+  AND (storage.foldername(name))[1] IN (
+    'photo','signature','aadhar','form','land-record','bank-passbook'
+  )
+  AND EXISTS (
+    SELECT 1
+      FROM public.accountants a
+     WHERE a.auth_user_id = auth.uid()
+       AND lower(btrim(coalesce(a.status, ''))) = 'active'
+  )
+);
+
+-- Prevent Admin / Block Coordinator sessions from changing historical or new
+-- farmer verification stages. Officer remains the only role allowed to make
+-- a status decision. This is an UPDATE guard; no existing row is rewritten.
+CREATE OR REPLACE FUNCTION public.cbms_guard_farmer_status_changes()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $function$
+BEGIN
+    IF (
+        to_jsonb(NEW)->'status' IS DISTINCT FROM to_jsonb(OLD)->'status'
+        OR to_jsonb(NEW)->'admin_verified_at' IS DISTINCT FROM to_jsonb(OLD)->'admin_verified_at'
+        OR to_jsonb(NEW)->'admin_verified_by' IS DISTINCT FROM to_jsonb(OLD)->'admin_verified_by'
+        OR to_jsonb(NEW)->'admin_rejection_reason' IS DISTINCT FROM to_jsonb(OLD)->'admin_rejection_reason'
+        OR to_jsonb(NEW)->'block_coordinator_verified_at' IS DISTINCT FROM to_jsonb(OLD)->'block_coordinator_verified_at'
+        OR to_jsonb(NEW)->'block_coordinator_verified_by' IS DISTINCT FROM to_jsonb(OLD)->'block_coordinator_verified_by'
+    ) AND NOT EXISTS (
+        SELECT 1
+          FROM public.officers o
+         WHERE o.auth_user_id = auth.uid()
+           AND lower(btrim(coalesce(o.status, ''))) = 'active'
+    ) THEN
+        RAISE EXCEPTION 'Only an Active Officer can change farmer verification status.'
+          USING ERRCODE = '42501';
+    END IF;
+    RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS trg_cbms_guard_farmer_status_changes ON public.farmer;
+CREATE TRIGGER trg_cbms_guard_farmer_status_changes
+BEFORE UPDATE ON public.farmer
+FOR EACH ROW
+EXECUTE FUNCTION public.cbms_guard_farmer_status_changes();
+
+-- Retire legacy Block Coordinator farmer-registration and verification RPCs.
+-- Their exact parameter lists are not needed: revoke every public overload.
+DO $block$
+DECLARE
+    fn record;
+BEGIN
+    FOR fn IN
+        SELECT p.oid::regprocedure AS signature
+          FROM pg_proc p
+          JOIN pg_namespace n ON n.oid = p.pronamespace
+         WHERE n.nspname = 'public'
+           AND p.proname IN ('cbms_block_register_farmer', 'cbms_block_verify_farmer')
+    LOOP
+        EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', fn.signature);
+    END LOOP;
+END;
+$block$;
+
 NOTIFY pgrst, 'reload schema';
