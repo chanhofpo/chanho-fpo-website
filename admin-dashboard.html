@@ -788,28 +788,6 @@ function renderFarmers(farmers) {
                         Documents
                     </button>
 
-                    ${
-                        farmer.status ===
-                        "Pending Admin Verification"
-                        ?
-                        `
-                        <button
-                            class="btn btn-verify"
-                            onclick="verifyFarmer(${farmer.id})"
-                        >
-                            Verify
-                        </button>
-
-                        <button
-                            class="btn btn-reject"
-                            onclick="rejectFarmer(${farmer.id})"
-                        >
-                            Reject
-                        </button>
-                        `
-                        :
-                        ""
-                    }
 
                 </td>
 
@@ -1954,7 +1932,7 @@ async function openDocuments(farmer) {
    VERIFY FARMER
 ========================= */
 
-async function verifyFarmer(id) {
+async function verifyFarmer(id) {\n    alert("Admin verification band hai. Farmer applications ka final decision Officer karega."); return;\n    /* legacy implementation retained but unreachable */
 
     const farmer =
         allFarmers.find(
@@ -2027,7 +2005,7 @@ async function verifyFarmer(id) {
    REJECT FARMER
 ========================= */
 
-async function rejectFarmer(id) {
+async function rejectFarmer(id) {\n    alert("Admin rejection band hai. Farmer applications ka final decision Officer karega."); return;\n    /* legacy implementation retained but unreachable */
 
     const farmer =
         allFarmers.find(
