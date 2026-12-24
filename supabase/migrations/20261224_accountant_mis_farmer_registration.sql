@@ -283,6 +283,24 @@ GRANT EXECUTE ON FUNCTION public.cbms_coordinator_block_farmer_list(text) TO aut
 -- This closes the anonymous upload path previously used by public registration.
 DROP POLICY IF EXISTS "Allow farmer document uploads" ON storage.objects;
 DROP POLICY IF EXISTS "CBMS farmer registration upload" ON storage.objects;
+
+-- Keep the general staff upload permission for non-registration documents,
+-- but exclude all farmer-registration document folders. RLS policies are
+-- permissive (OR), so this restriction is necessary alongside the Accountant
+-- policy below; otherwise the older broad staff policy would bypass it.
+DROP POLICY IF EXISTS "CBMS staff upload documents" ON storage.objects;
+CREATE POLICY "CBMS staff upload non-registration documents"
+ON storage.objects
+FOR INSERT
+TO authenticated
+WITH CHECK (
+  bucket_id = 'farmer-documents'
+  AND cbms_is_active_staff()
+  AND (storage.foldername(name))[1] NOT IN (
+    'photo','signature','aadhar','form','land-record','bank-passbook','farmer-registration'
+  )
+);
+
 CREATE POLICY "Allow active Accountant farmer document uploads"
 ON storage.objects
 FOR INSERT
