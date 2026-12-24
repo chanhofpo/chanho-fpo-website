@@ -171,7 +171,7 @@ GRANT EXECUTE ON FUNCTION public.cbms_accountant_mis_register_farmer(text,text,d
 -- the coordinated UI migration is deployed.
 REVOKE ALL ON FUNCTION public.register_farmer_auto(text,text,date,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text) FROM PUBLIC, anon, authenticated;
 
-REVOKE ALL ON FUNCTION public.register_farmer_auto(text,text,date,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,date) FROM PUBLIC, anon, authenticated; FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.register_farmer_auto(text,text,date,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,date) FROM PUBLIC, anon, authenticated;
 
 
 -- Admins can read every farmer in their currently assigned Panchayat(s),
