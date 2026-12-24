@@ -1,0 +1,2000 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Accountant MIS Farmer Registration - CBMS FPO</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{
+    box-sizing:border-box;
+}
+
+body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    background:#f3f7f4;
+    color:#222;
+}
+
+/* ================= HEADER ================= */
+
+.header{
+    background:linear-gradient(135deg,#166534,#15803d);
+    color:white;
+    padding:10px 3%;
+    display:grid;
+    grid-template-columns:auto 1fr auto;
+    align-items:center;
+    gap:18px;
+    width:100%;
+}
+
+.header-brand{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    min-width:0;
+}
+
+.fpo-logo{
+    width:65px;
+    height:65px;
+    object-fit:contain;
+    background:white;
+    border-radius:50%;
+    padding:3px;
+    flex-shrink:0;
+}
+
+.header-title{
+    text-align:left;
+}
+
+.header h1{
+    margin:0;
+    font-size:19px;
+    line-height:1.25;
+    white-space:nowrap;
+}
+
+.header p{
+    margin:4px 0 0;
+    font-size:12px;
+}
+
+.header-right{
+    display:flex;
+    align-items:center;
+    justify-content:flex-end;
+}
+
+.jharkhand-logo{
+    width:62px;
+    height:62px;
+    object-fit:contain;
+    background:white;
+    border-radius:8px;
+    padding:4px;
+    flex-shrink:0;
+}
+
+.container{
+    max-width:1000px;
+    margin:25px auto;
+    padding:0 15px;
+}
+
+.card{
+    background:white;
+    border-radius:15px;
+    padding:25px;
+    box-shadow:0 5px 20px rgba(0,0,0,.08);
+}
+
+.section-title{
+    font-size:19px;
+    font-weight:bold;
+    color:#166534;
+    border-left:5px solid #16a34a;
+    padding-left:10px;
+    margin:25px 0 18px;
+}
+
+.grid{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:18px;
+}
+
+.field{
+    display:flex;
+    flex-direction:column;
+}
+
+.field.full{
+    grid-column:1/-1;
+}
+
+label{
+    font-weight:bold;
+    margin-bottom:7px;
+    font-size:14px;
+}
+
+input,
+select,
+textarea{
+    width:100%;
+    padding:12px;
+    border:1px solid #cbd5e1;
+    border-radius:8px;
+    font-size:15px;
+    background:white;
+}
+
+textarea{
+    min-height:90px;
+    resize:vertical;
+}
+
+input:focus,
+select:focus,
+textarea:focus{
+    outline:none;
+    border-color:#16a34a;
+    box-shadow:0 0 0 2px rgba(22,163,74,.1);
+}
+
+select:disabled{
+    background:#e5e7eb;
+    cursor:not-allowed;
+}
+
+.note{
+    background:#ecfdf5;
+    border:1px solid #bbf7d0;
+    padding:12px;
+    border-radius:8px;
+    font-size:14px;
+    line-height:1.5;
+}
+
+.area-note{
+    background:#eff6ff;
+    border:1px solid #bfdbfe;
+    color:#1e40af;
+    padding:12px;
+    border-radius:8px;
+    margin-top:15px;
+    font-size:14px;
+}
+
+.upload-box{
+    border:1px dashed #94a3b8;
+    padding:10px;
+    border-radius:8px;
+    background:#f8fafc;
+}
+
+button{
+    width:100%;
+    padding:15px;
+    margin-top:25px;
+    border:none;
+    border-radius:9px;
+    background:#16a34a;
+    color:white;
+    font-size:17px;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#15803d;
+}
+
+button:disabled{
+    background:#94a3b8;
+    cursor:not-allowed;
+}
+
+#message{
+    display:none;
+    margin-top:20px;
+    padding:18px;
+    border-radius:10px;
+    text-align:center;
+    font-size:15px;
+}
+
+#message.success{
+    display:block;
+    background:#dcfce7;
+    color:#166534;
+    border:1px solid #86efac;
+}
+
+#message.error{
+    display:block;
+    background:#fee2e2;
+    color:#991b1b;
+    border:1px solid #fca5a5;
+}
+
+.registration{
+    font-size:25px;
+    font-weight:bold;
+    margin:15px 0;
+}
+
+.status-box{
+    margin-top:10px;
+    padding:12px;
+    border-radius:8px;
+    background:#fff7ed;
+    color:#9a3412;
+    font-weight:bold;
+}
+
+@media(max-width:700px){
+
+    .header{
+        grid-template-columns:1fr;
+        justify-items:center;
+        text-align:center;
+        gap:10px;
+    }
+    .header-brand{
+        justify-content:center;
+    }
+
+    .header-title{
+        text-align:center;
+    }
+
+    .header h1{
+        font-size:17px;
+        white-space:normal;
+    }
+
+    .header p{
+        font-size:12px;
+    }
+
+    .fpo-logo{
+        width:58px;
+        height:58px;
+    }
+
+    .jharkhand-logo{
+        width:55px;
+        height:55px;
+    }
+
+    .grid{
+        grid-template-columns:1fr;
+    }
+
+    .card{
+        padding:18px;
+    }
+}
+
+/* =========================
+   FARMER REGISTRATION PREVIEW
+========================= */
+#previewPanel{display:none;margin-top:20px}
+.preview-card{background:#fff;border:1px solid #d7e1e8;border-radius:12px;padding:20px;box-shadow:0 3px 14px rgba(0,0,0,.07)}
+.preview-title{font-size:21px;font-weight:700;color:#166534;margin:0 0 6px}
+.preview-note{font-size:13px;color:#667085;margin:0 0 18px}
+.preview-section{margin-top:18px;border:1px solid #dce7df;border-radius:8px;overflow:hidden}
+.preview-section h3{margin:0;padding:10px 12px;background:#ecfdf5;color:#166534;font-size:15px}
+.preview-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:0}
+.preview-item{padding:10px 12px;border-top:1px solid #eef2f0}
+.preview-item:nth-child(odd){border-right:1px solid #eef2f0}
+.preview-item span{display:block;font-size:11px;color:#667085;margin-bottom:4px}
+.preview-item strong{font-size:13px;word-break:break-word}
+.preview-files{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:12px}
+.preview-file{border:1px solid #e5e7eb;border-radius:7px;padding:10px;background:#fafcfd}
+.preview-file strong{display:block;font-size:12px;color:#344054}
+.preview-file small{display:block;margin-top:4px;color:#667085;word-break:break-word}
+.preview-actions{display:flex;gap:10px;margin-top:20px}
+.preview-actions button{width:auto;flex:1;margin-top:0}
+.edit-btn{background:#64748b}
+.edit-btn:hover{background:#475569}
+.final-submit-btn{background:#166534}
+.final-submit-btn:hover{background:#15803d}
+.preview-warning{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:10px;border-radius:7px;font-size:13px;margin-top:12px}
+@media(max-width:700px){
+  .preview-grid,.preview-files{grid-template-columns:1fr}
+  .preview-item:nth-child(odd){border-right:0}
+  .preview-actions{flex-direction:column}
+}
+
+  body.mis-auth-check .container, body.mis-auth-check #previewPanel{display:none!important}
+  .mis-auth-loading{max-width:560px;margin:40px auto;padding:18px;background:#fff;border:1px solid #dce7df;border-radius:10px;text-align:center;color:#166534}
+</style>
+</head>
+
+<body class="mis-auth-check">
+
+<div class="header">
+
+    <div class="header-brand">
+
+        <img
+            src="logo.png"
+            alt="Chanho FPO Logo"
+            class="fpo-logo"
+        >
+
+        <div class="header-title">
+
+            <h1>
+                Chanho Birsa Munda Sangathan
+                Producer Company Limited
+            </h1>
+
+            <p>
+                Farmer Registration Portal
+            </p>
+
+        </div>
+
+    </div>
+
+    <div></div>
+
+    <div class="header-right">
+
+        <img
+            src="jharkhand-logo.png"
+            alt="Government of Jharkhand"
+            class="jharkhand-logo"
+        >
+
+    </div>
+
+</div>
+
+<div class="mis-auth-loading" id="misAuthLoading">Accountant session verify ho raha hai...</div>
+<div class="container">
+
+<div class="card">
+
+<form id="farmerForm">
+
+<div class="section-title">1. Personal Details</div>
+
+<div class="grid">
+
+<div class="field">
+    <label>Farmer Name *</label>
+    <input type="text" id="name" required placeholder="Farmer का नाम">
+</div>
+
+<div class="field">
+    <label>Father / Husband Name *</label>
+    <input type="text" id="father_name" required placeholder="पिता / पति का नाम">
+</div>
+
+<div class="field">
+    <label>Date of Birth *</label>
+    <input type="date" id="date_of_birth" required>
+</div>
+
+<div class="field">
+    <label>Joining Date / FPO सदस्यता की तारीख *</label>
+    <input type="date" id="joining_date" required>
+    <small style="margin-top:5px;color:#64748b;">जिस वर्ष किसान FPO से जुड़ा है, उसी वर्ष का Registration Number बनेगा।</small>
+</div>
+
+<div class="field">
+    <label>Gender *</label>
+    <select id="gender" required>
+        <option value="">Select Gender</option>
+        <option value="Male">Male</option>
+        <option value="Female">Female</option>
+        <option value="Other">Other</option>
+    </select>
+</div>
+
+<div class="field">
+    <label>Aadhaar Number *</label>
+    <input type="text" id="aadhar_number" maxlength="12" inputmode="numeric" placeholder="12 digit Aadhaar" required>
+</div>
+
+<div class="field">
+    <label>Mobile Number *</label>
+    <input type="text" id="mobile" maxlength="10" inputmode="numeric" placeholder="10 digit mobile" required>
+</div>
+
+</div>
+
+<div class="section-title">2. Area Details</div>
+
+<div class="note">
+    Accountant किसान का Block, Panchayat और Village चुनेगा। MIS Registration सीधे Officer के अंतिम approval में जाएगा।
+</div>
+
+<br>
+
+<div class="grid">
+
+<div class="field">
+    <label>Block *</label>
+    <select id="block" required>
+        <option value="">Select Block</option>
+        <option value="Chanho">Chanho</option>
+        <option value="Mandar">Mandar</option>
+    </select>
+</div>
+
+<div class="field">
+    <label>Panchayat *</label>
+    <select id="panchayat" required disabled>
+        <option value="">Select Panchayat</option>
+    </select>
+</div>
+
+<div class="field">
+    <label>Village *</label>
+    <select id="village" required disabled>
+        <option value="">Select Village</option>
+    </select>
+</div>
+
+<div class="field">
+    <label>District</label>
+    <input type="text" id="district" value="Ranchi" readonly>
+</div>
+
+<div class="field">
+    <label>State</label>
+    <input type="text" id="state" value="Jharkhand" readonly>
+</div>
+
+<div class="field full">
+    <div id="areaInfo" class="area-note" style="display:none;"></div>
+</div>
+
+</div>
+
+<div class="section-title">3. Farmer / Agriculture Details</div>
+
+<div class="grid">
+
+<div class="field">
+    <label>Address *</label>
+    <textarea id="address" required placeholder="पूरा पता"></textarea>
+</div>
+
+<div class="field">
+    <label>Main Crop *</label>
+    <input type="text" id="crop" required placeholder="जैसे धान, मक्का, गेहूँ">
+</div>
+
+<div class="field">
+    <label>Land / भूमि *</label>
+    <input type="text" id="land" required placeholder="जैसे 2 एकड़">
+</div>
+
+<div class="field">
+    <label>Category *</label>
+    <select id="category" required>
+        <option value="">Select Category</option>
+        <option value="General">General</option>
+        <option value="OBC">OBC</option>
+        <option value="SC">SC</option>
+        <option value="ST">ST</option>
+        <option value="Other">Other</option>
+    </select>
+</div>
+
+</div>
+<div class="section-title">4. Bank Details</div>
+
+<div class="grid">
+
+<div class="field">
+    <label>Bank Name *</label>
+    <select id="bank_name" required>
+        <option value="">Select Bank</option><option>State Bank of India</option><option>Bank of India</option><option>Punjab National Bank</option><option>Canara Bank</option><option>Union Bank of India</option><option>Indian Bank</option><option>Bank of Baroda</option><option>Jharkhand Rajya Gramin Bank</option><option>UCO Bank</option><option>HDFC Bank</option><option>ICICI Bank</option><option>Axis Bank</option><option value="Other">Other</option>
+    </select>
+</div>
+<div class="field">
+    <label>IFSC Code *</label>
+    <input type="text" id="ifsc_code" maxlength="11" minlength="11" autocomplete="off" spellcheck="false" style="text-transform:uppercase" placeholder="जैसे SBIN0001234" required>
+    <small id="ifscStatus" aria-live="polite" style="margin-top:6px;color:#64748b;">IFSC डालते ही Bank और Branch अपने आप भरेंगे।</small>
+</div>
+<div class="field" id="otherBankField" style="display:none;"><label>Other Bank Name *</label><input type="text" id="bank_name_other" placeholder="बैंक का नाम लिखें"></div>
+
+<div class="field">
+    <label>Branch Name *</label>
+    <input type="text" id="bank_branch" required>
+</div>
+
+<div class="field">
+    <label>Account Number *</label>
+    <input type="text" id="account_number" inputmode="numeric" required>
+</div>
+
+
+
+</div>
+
+<div class="section-title">5. Payment Details</div>
+
+<div class="grid">
+
+<div class="field">
+    <label>Payment Mode *</label><select id="payment_mode" required><option value="">Select Payment Mode</option><option value="Cash">Cash</option><option value="UPI">UPI</option></select>
+</div>
+<div class="field" id="utrField" style="display:none;"><label>UTR / Transaction Number *</label><input type="text" id="utr_number" placeholder="UPI transaction number"></div>
+
+</div>
+
+<div class="section-title">6. Documents Upload</div>
+
+<div class="note">
+    कृपया साफ और पढ़ने योग्य documents upload करें।
+</div>
+
+<br>
+
+<div class="grid">
+
+<div class="field">
+    <label>Photo *</label>
+    <div class="upload-box">
+        <input type="file" id="photo" accept="image/*" required>
+    </div>
+</div>
+
+<div class="field">
+    <label>Signature *</label>
+    <div class="upload-box">
+        <input type="file" id="signature" accept="image/*" required>
+    </div>
+</div>
+
+<div class="field">
+    <label>Aadhaar Card *</label>
+    <div class="upload-box">
+        <input type="file" id="aadhar_file" accept="image/*,.pdf" required>
+    </div>
+</div>
+
+<div class="field">
+    <label>Form *</label>
+    <div class="upload-box">
+        <input type="file" id="form_file" accept="image/*,.pdf" required>
+    </div>
+</div>
+
+<div class="field"><label>Land Record *</label><div class="upload-box"><input type="file" id="land_record" accept="image/*,.pdf" required></div></div>
+<div class="field"><label>Bank Passbook *</label><div class="upload-box"><input type="file" id="bank_passbook" accept="image/*,.pdf" required></div></div>
+
+</div>
+
+<button type="submit" id="submitBtn">
+    Preview Farmer Registration
+</button>
+
+</form>
+
+<div id="message"></div>
+
+
+<div id="previewPanel">
+  <div class="preview-card">
+    <h2 class="preview-title">Farmer Registration Preview</h2>
+    <p class="preview-note">Final Submit करने से पहले सभी जानकारी ध्यान से जाँच लें। कोई गलती हो तो <b>Edit</b> दबाकर वापस form में सुधार करें।</p>
+    <div id="previewContent"></div>
+    <div class="preview-warning">
+      <label style="display:flex;gap:9px;align-items:flex-start;font-weight:700">
+        <input type="checkbox" id="misPaymentConfirmed" style="width:18px;height:18px;margin-top:1px">
+        <span>मैं पुष्टि करता/करती हूँ कि किसान से FPO सदस्यता शुल्क ₹1,000 प्राप्त हो चुका है। भुगतान प्राप्त हुए बिना Registration न करें।</span>
+      </label>
+      <div style="margin-top:8px">Submit Final दबाने के बाद Registration सीधे Officer Dashboard में जाएगा।</div>
+    </div>
+    <div class="preview-actions">
+      <button type="button" class="edit-btn" onclick="editPreview()">✏️ Edit</button>
+      <button type="button" class="final-submit-btn" onclick="finalSubmitRegistration()">✅ Submit Final</button>
+    </div>
+  </div>
+</div>
+
+</div>
+</div>
+
+<script>
+
+const SUPABASE_URL =
+"https://unqihzayhrpmtdxrjiyy.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_lBcosCFICJZK2rWm7AuZHQ_J3eA9tL4";
+
+const { createClient } = supabase;
+
+const db =
+createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+let currentAccountant = null;
+let currentFarmerData = null;
+async function requireMISAccountant(){
+    const {data:sessionData,error:sessionError}=await db.auth.getSession();
+    const user=sessionData?.session?.user;
+    if(sessionError || !user){
+        window.location.replace("accountant-login.html");
+        return;
+    }
+    const {data:accountant,error}=await db.from("accountants")
+        .select("accountant_id,name,status")
+        .eq("auth_user_id",user.id)
+        .maybeSingle();
+    if(error || !accountant || String(accountant.status||"").trim().toLowerCase()!=="active"){
+        await db.auth.signOut();
+        window.location.replace("accountant-login.html");
+        return;
+    }
+    currentAccountant=accountant;
+    document.getElementById("misAuthLoading")?.remove();
+    document.body.classList.remove("mis-auth-check");
+}
+requireMISAccountant().catch(error=>{
+    console.error(error);
+    window.location.replace("accountant-login.html");
+});
+
+const form =
+document.getElementById("farmerForm");
+
+const joiningDateInput = document.getElementById("joining_date");
+
+const submitBtn =
+document.getElementById("submitBtn");
+
+const message =
+document.getElementById("message");
+
+const blockSelect =
+document.getElementById("block");
+
+const panchayatSelect =
+document.getElementById("panchayat");
+
+const villageSelect =
+document.getElementById("village");
+
+const areaInfo =
+document.getElementById("areaInfo");
+
+const bankSelect = document.getElementById("bank_name");
+const otherBankField = document.getElementById("otherBankField");
+const otherBankInput = document.getElementById("bank_name_other");
+const paymentModeSelect = document.getElementById("payment_mode");
+const utrField = document.getElementById("utrField");
+const utrInput = document.getElementById("utr_number");
+bankSelect.addEventListener("change", function(){ const other = this.value === "Other"; otherBankField.style.display = other ? "flex" : "none"; otherBankInput.required = other; if(!other) otherBankInput.value = ""; });
+paymentModeSelect.addEventListener("change", function(){ const upi = this.value === "UPI"; utrField.style.display = upi ? "flex" : "none"; utrInput.required = upi; if(!upi) utrInput.value = ""; });
+
+function getBankName(){ return bankSelect.value === "Other" ? otherBankInput.value.trim() : bankSelect.value; }
+
+// IFSC lookup: fetch the verified bank and branch when all 11 characters are entered.
+const ifscInput = document.getElementById("ifsc_code");
+const branchInput = document.getElementById("bank_branch");
+const ifscStatus = document.getElementById("ifscStatus");
+let ifscLookupController = null;
+let ifscLookupTimer = null;
+
+function setBankFromIFSC(bankName){
+    const options = Array.from(bankSelect.options);
+    const match = options.find(option =>
+        option.value && option.value !== "Other" &&
+        option.text.trim().toLowerCase() === String(bankName || "").trim().toLowerCase()
+    );
+    if(match){
+        bankSelect.value = match.value;
+        otherBankField.style.display = "none";
+        otherBankInput.required = false;
+        otherBankInput.value = "";
+    }else{
+        bankSelect.value = "Other";
+        otherBankField.style.display = "flex";
+        otherBankInput.required = true;
+        otherBankInput.value = bankName || "";
+    }
+}
+
+ifscInput.addEventListener("input", function(){
+    this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0,11);
+    clearTimeout(ifscLookupTimer);
+    if(ifscLookupController) ifscLookupController.abort();
+    branchInput.value = "";
+    if(this.value.length < 11){
+        ifscStatus.textContent = this.value.length ? "IFSC Code के 11 characters पूरे करें।" : "IFSC डालते ही Bank और Branch अपने आप भरेंगे।";
+        ifscStatus.style.color = "#64748b";
+        return;
+    }
+    if(!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(this.value)){
+        ifscStatus.textContent = "IFSC Code का format सही नहीं है। कृपया जाँचें।";
+        ifscStatus.style.color = "#b91c1c";
+        return;
+    }
+    const enteredIFSC = this.value;
+    ifscStatus.textContent = "Bank और Branch खोजे जा रहे हैं...";
+    ifscStatus.style.color = "#1d4ed8";
+    ifscLookupTimer = setTimeout(async function(){
+        const controller = new AbortController();
+        ifscLookupController = controller;
+        try{
+            const response = await fetch("https://ifsc.razorpay.com/" + encodeURIComponent(enteredIFSC), {signal:controller.signal});
+            if(!response.ok) throw new Error("IFSC record नहीं मिला");
+            const details = await response.json();
+            if(ifscInput.value !== enteredIFSC) return;
+            if(!details.BANK || !details.BRANCH) throw new Error("Bank/Branch details उपलब्ध नहीं हैं");
+            setBankFromIFSC(details.BANK);
+            branchInput.value = details.BRANCH;
+            ifscStatus.textContent = "✓ " + details.BANK + " — " + details.BRANCH;
+            ifscStatus.style.color = "#15803d";        }catch(error){
+            if(error.name === "AbortError") return;
+            if(ifscInput.value !== enteredIFSC) return;
+            ifscStatus.textContent = "IFSC की जानकारी नहीं मिली। Code जाँचें; जरूरत पड़ने पर Bank और Branch manually भरें।";
+            ifscStatus.style.color = "#b91c1c";
+        }
+    }, 350);
+});
+
+
+const AREA_DATA = {
+
+Chanho: {
+
+Balsokra:["Balsokra","Birra"],
+
+Beyasi:["Beyasi","Goke","Kanjgi","Madai","Sisai"],
+
+Chama:["Chama","Chamranga","Chora","Ramdaga"],
+
+Chatwal:["Chatwal","Masmano","Pakaria","Rakadih"],
+
+Choreya:["Choreya","Madhukam","Nunhu"],
+
+Karkat:["Chancho","Karkat","Sonchipi"],
+
+Lundri:["Barhe","Kataiya","Lundri","Sukurhutte"],
+
+Murto:["Chutyo","Hondpiri","Kullu","Melani","Murto"],
+
+Pandri:["Honhe","Lurangi","Pondri","Sonrkhap"],
+
+Patratu:["Ara","Betlangi","Patratu"],
+
+Raghunathpur:["Ganeshpur","Jaipur","Koko","Raghunathpur"],
+
+Roll:["Chaliyo","Gutua","Mahthatoli","Rol"],
+
+Silagain:["Hurhuri","Naudi","Silagain"],
+
+Sons:["Buchaopa","Chanho","Lupunga","Opa","Patuk","Sons"],
+
+Tala:["Bachhau","Badri","Hatri","Kamta","Karambo","Tala"],
+
+Tanger:["Bejang","Hutar","Tangar"],
+
+Taranga:["Harra","Lepsar","Soparam","Taranga"]
+
+},
+
+Mandar: {
+
+Banjhila:["Banjhila","Burhakhukhra"],
+
+Bargari:["Bargari","Jaher","Keskani","Sewadih"],
+
+Bishakhatanga:["Bishakhatanga","Gorkho","Haril","Murkuni"],
+
+Brambey:["Barambe","Chund","Maltoli","Tikotoli"],
+
+Jhinjhri:["Jhinghri","Korambe","Sakarpada","Tatkundo","Totambi"],
+
+Kaimbo:["Gurgurjari","Kaimbo","Murjuli","Sargaon"],
+
+Kanjia:["Kanjiya","Pungi","Sosai"],
+
+Karge:["Hatma","Karge","Rege"],
+
+Loyo:["Loiyo","Sakra"],
+
+Mahuajari:["Bando","Bansjari","Darjijari","Kanijari","Mahuajari","Nawatanr"],
+
+Malti:["Chatwal","Malti"],
+
+Mandar:["Katchancho","Mandar"],
+
+Mandro:["Bajra","Bakhar","Charki","Charnalo","Chigri","Deuri Alias Dongatoli","Kurkura","Mandro"],
+
+Murma:["Kandri","Karkaria","Mesal","Murma"],
+
+Nagra:["Gore","Nagra"],
+
+Sarwa:["Babro","Dumri","Jhikpur","Sarwa"],
+
+Sursa:["Baski","Masmano","Sursa"],
+
+Tangarbasli:["Naro","Pareyago","Tangarbasuli"],
+
+Tigoiambatoli:["Garmi","Hesal","Hesmi","Tigoiambatoli"]
+
+}
+
+};
+
+function resetSelect(select,text){
+
+    select.innerHTML = "";
+
+    const option =
+    document.createElement("option");
+
+    option.value = "";
+    option.textContent = text;
+
+    select.appendChild(option);
+}
+
+blockSelect.addEventListener("change",function(){
+
+    resetSelect(panchayatSelect,"Select Panchayat");
+    resetSelect(villageSelect,"Select Village");
+
+    panchayatSelect.disabled = true;
+    villageSelect.disabled = true;
+    areaInfo.style.display = "none";
+
+    const block = this.value;
+
+    if(!block) return;
+
+    const panchayats = AREA_DATA[block];
+
+    Object.keys(panchayats)
+    .sort()
+    .forEach(function(panchayat){
+
+        const option =
+        document.createElement("option");
+
+        option.value = panchayat;
+        option.textContent = panchayat;
+
+        panchayatSelect.appendChild(option);
+
+    });
+
+    panchayatSelect.disabled = false;
+
+});
+
+panchayatSelect.addEventListener("change",function(){
+
+    resetSelect(villageSelect,"Select Village");
+
+    villageSelect.disabled = true;
+    areaInfo.style.display = "none";
+
+    const block = blockSelect.value;
+    const panchayat = this.value;
+
+    if(!block || !panchayat) return;
+
+    const villages =
+    AREA_DATA[block][panchayat];
+
+    villages
+    .slice()
+    .sort()
+    .forEach(function(village){
+
+        const option =
+        document.createElement("option");
+
+        option.value = village;
+        option.textContent = village;
+
+        villageSelect.appendChild(option);
+
+    });
+
+    villageSelect.disabled = false;
+
+});
+
+villageSelect.addEventListener("change",function(){
+
+    const block = blockSelect.value;
+    const panchayat = panchayatSelect.value;
+    const village = villageSelect.value;
+
+    if(!block || !panchayat || !village){
+
+        areaInfo.style.display = "none";
+        return;
+
+    }
+
+    areaInfo.innerHTML =
+    "<strong>Selected Area</strong><br>" +
+    "Block: " + block +
+    "<br>" +
+    "Panchayat: " + panchayat +
+    "<br>" +
+    "Village: " + village;
+
+    areaInfo.style.display = "block";
+
+});
+
+function getValue(id){
+
+    const element =
+    document.getElementById(id);
+
+    if(!element) return "";
+
+    return element.value.trim();
+
+}
+
+function showMessage(text,type){
+
+    message.className = type;
+    message.innerHTML = text;
+    message.style.display = "block";
+
+    window.scrollTo({
+        top:document.body.scrollHeight,
+        behavior:"smooth"
+    });
+
+}
+
+async function uploadFile(file,folder){
+
+    if(!file) return null;
+
+    const MAX_FILE_SIZE = 5 * 1024 * 1024;
+    const ALLOWED_EXTENSIONS = ["jpg","jpeg","png","webp","pdf"];
+
+    if(file.size > MAX_FILE_SIZE){
+        throw new Error("हर document की maximum size 5 MB होनी चाहिए।");
+    }
+
+    const extension =
+    file.name
+    .split(".")
+    .pop()
+    .toLowerCase();
+
+    if(!ALLOWED_EXTENSIONS.includes(extension)){
+        throw new Error("केवल JPG, JPEG, PNG, WEBP या PDF file upload करें।");
+    }
+
+    const randomPart =
+    Date.now() +
+    "_" +
+    Math.random()
+    .toString(36)
+    .substring(2,10);
+    const filePath =
+    folder + "/" +
+    randomPart + "." +
+    extension;
+
+    const {error} =
+    await db.storage
+    .from("farmer-documents")
+    .upload(
+        filePath,
+        file,
+        {
+            cacheControl:"3600",
+            upsert:false
+        }
+    );
+
+    if(error){
+
+        throw new Error(
+            "Document upload failed: " +
+            error.message
+        );
+
+    }
+
+    return filePath;
+
+}
+
+
+let previewReady = false;
+
+function previewText(value){
+    const text = String(value ?? "").trim();
+    return text ? text : "-";
+}
+
+function escapePreview(value){
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    }[c]));
+}
+
+function selectedFileName(id){
+    const input = document.getElementById(id);
+    const file = input && input.files ? input.files[0] : null;
+    return file ? file.name : "";
+}
+
+function previewField(label,id){
+    return `
+      <div class="preview-item">
+        <span>${escapePreview(label)}</span>
+        <strong>${escapePreview(previewText(getValue(id)))}</strong>
+      </div>`;
+}
+
+function buildPreview(){
+    const block = getValue("block");
+    const panchayat = getValue("panchayat");
+    const village = getValue("village");
+
+    return `
+      <div class="preview-section">
+        <h3>1. Personal Details</h3>
+        <div class="preview-grid">
+          ${previewField("Farmer Name","name")}
+          ${previewField("Father / Husband Name","father_name")}
+          ${previewField("Date of Birth","date_of_birth")}
+          ${previewField("Joining Date","joining_date")}
+          ${previewField("Gender","gender")}
+          ${previewField("Aadhaar Number","aadhar_number")}
+          ${previewField("Mobile Number","mobile")}
+        </div>
+      </div>
+
+      <div class="preview-section">
+        <h3>2. Area Details</h3>
+        <div class="preview-grid">
+          ${previewField("Block","block")}
+          ${previewField("Panchayat","panchayat")}
+          ${previewField("Village","village")}
+          ${previewField("District","district")}
+          ${previewField("State","state")}
+        </div>
+      </div>
+
+      <div class="preview-section">
+        <h3>3. Farmer / Agriculture Details</h3>
+        <div class="preview-grid">
+          ${previewField("Address","address")}
+          ${previewField("Main Crop","crop")}
+          ${previewField("Land / भूमि","land")}
+          ${previewField("Category","category")}
+        </div>
+      </div>
+
+      <div class="preview-section">
+        <h3>4. Bank Details</h3>
+        <div class="preview-grid">
+          <div class="preview-item"><span>Bank Name</span><strong>${escapePreview(getBankName() || "-")}</strong></div>
+          ${previewField("Branch Name","bank_branch")}
+          ${previewField("Account Number","account_number")}
+          ${previewField("IFSC Code","ifsc_code")}
+        </div>
+      </div>
+
+      <div class="preview-section">
+        <h3>5. Payment Details</h3>
+        <div class="preview-grid">
+          ${previewField("Payment Mode","payment_mode")}
+          ${getValue("payment_mode") === "UPI" ? `<div class="preview-item"><span>UTR / Transaction Number</span><strong>${escapePreview(getValue("utr_number"))}</strong></div>` : ""}
+        </div>
+      </div>
+
+      <div class="preview-section">
+        <h3>6. Documents</h3>
+        <div class="preview-files">
+          ${previewFile("Photo","photo")}
+          ${previewFile("Signature","signature")}
+          ${previewFile("Aadhaar Card","aadhar_file")}
+          ${previewFile("Form","form_file")}
+          ${previewFile("Land Record","land_record")}
+          ${previewFile("Bank Passbook","bank_passbook")}
+        </div>
+      </div>
+    `;
+}
+
+function previewFile(label,id){
+    const name = selectedFileName(id);
+    return `
+      <div class="preview-file">
+        <strong>${escapePreview(label)}</strong>
+        <small>${escapePreview(name || "File not selected")}</small>
+      </div>`;
+}
+
+function validateRegistrationBeforePreview(){
+    const block = getValue("block");
+    const panchayat = getValue("panchayat");
+    const village = getValue("village");
+
+    if(!block || !panchayat || !village){
+        throw new Error("Block, Panchayat और Village चुनना जरूरी है।");
+    }
+
+    const joiningDate = getValue("joining_date");
+    if(!joiningDate || Number.isNaN(Date.parse(joiningDate))){ throw new Error("Joining Date चुनना जरूरी है।"); }
+    const today = new Date(); const localToday = [today.getFullYear(),String(today.getMonth()+1).padStart(2,"0"),String(today.getDate()).padStart(2,"0")].join("-");
+    if(joiningDate > localToday){ throw new Error("Joining Date भविष्य की नहीं हो सकती।"); }
+
+    const aadhar = getValue("aadhar_number");
+    if(!/^[0-9]{12}$/.test(aadhar)){
+        throw new Error("Aadhaar number 12 digit का होना चाहिए।");
+    }
+
+    const mobile = getValue("mobile");
+    if(!/^[0-9]{10}$/.test(mobile)){
+        throw new Error("Mobile number 10 digit का होना चाहिए।");
+    }
+
+    const files = ["photo","signature","aadhar_file","form_file","land_record","bank_passbook"];
+    if(getValue("bank_name") === "Other" && !getValue("bank_name_other")) throw new Error("Other Bank Name भरना जरूरी है।");
+    if(getValue("payment_mode") === "UPI" && !getValue("utr_number")) throw new Error("UPI payment के लिए UTR/Transaction Number भरना जरूरी है।");
+    for(const id of files){
+        if(!document.getElementById(id)?.files?.[0]){
+            throw new Error("सभी documents upload करना जरूरी है।");
+        }
+    }
+}
+
+form.addEventListener("submit",function(e){
+    e.preventDefault();
+
+    try{
+        if(!form.checkValidity()){
+            form.reportValidity();
+            return;
+        }
+
+        validateRegistrationBeforePreview();
+
+        document.getElementById("previewContent").innerHTML = buildPreview();
+        document.getElementById("previewPanel").style.display = "block";
+        form.style.display = "none";
+        previewReady = true;
+
+        message.style.display = "none";
+        window.scrollTo({top:document.getElementById("previewPanel").offsetTop - 20,behavior:"smooth"});
+    }catch(error){
+        console.error(error);
+        showMessage(error.message,"error");
+    }
+});
+
+function editPreview(){
+    document.getElementById("previewPanel").style.display = "none";
+    form.style.display = "block";
+    previewReady = false;
+    window.scrollTo({top:form.offsetTop - 20,behavior:"smooth"});
+}
+
+async function finalSubmitRegistration(){
+    if(!previewReady){
+        editPreview();
+        return;
+    }
+
+    const finalBtn = document.querySelector(".final-submit-btn");
+    const editBtn = document.querySelector(".edit-btn");
+
+    try{
+        validateRegistrationBeforePreview();
+
+        finalBtn.disabled = true;
+        editBtn.disabled = true;
+        finalBtn.textContent = "Submitting Final...";
+
+        message.style.display = "none";
+
+        const block = getValue("block");
+        const panchayat = getValue("panchayat");
+        const village = getValue("village");
+        const aadhar = getValue("aadhar_number");
+        const mobile = getValue("mobile");
+
+        const files = {
+            photo: document.getElementById("photo").files[0],
+            signature: document.getElementById("signature").files[0],
+            aadhar_file: document.getElementById("aadhar_file").files[0],
+            form_file: document.getElementById("form_file").files[0],
+            land_record: document.getElementById("land_record").files[0],
+            bank_passbook: document.getElementById("bank_passbook").files[0]
+        };
+
+        finalBtn.textContent = "Uploading Documents...";
+
+        const photo_url = await uploadFile(files.photo,"photo");
+        const signature_url = await uploadFile(files.signature,"signature");
+        const aadhar_url = await uploadFile(files.aadhar_file,"aadhar");
+        const form_url = await uploadFile(files.form_file,"form");
+        const land_record_url = await uploadFile(files.land_record,"land-record");
+        const bank_passbook_url = await uploadFile(files.bank_passbook,"bank-passbook");
+
+        finalBtn.textContent = "Registering Farmer...";
+
+        if(!document.getElementById("misPaymentConfirmed").checked){ throw new Error("पहले पुष्टि करें कि सदस्यता भुगतान प्राप्त हो चुका है।"); }
+        const {data,error} = await db.rpc("cbms_accountant_mis_register_farmer",{
+            p_name:getValue("name"),
+            p_father_name:getValue("father_name"),
+            p_date_of_birth:getValue("date_of_birth"),
+            p_aadhar_number:aadhar,
+            p_mobile:mobile,
+            p_gender:getValue("gender"),
+            p_village:village,
+            p_panchayat:panchayat,
+            p_block:block,
+            p_district:"Ranchi",
+            p_state:"Jharkhand",
+            p_crop:getValue("crop"),
+            p_land:getValue("land"),
+            p_category:getValue("category"),
+            p_address:getValue("address"),
+            p_bank_name:getBankName(),
+            p_bank_branch:getValue("bank_branch"),
+            p_account_number:getValue("account_number"),
+            p_ifsc_code:getValue("ifsc_code").toUpperCase(),
+            p_payment_mode:getValue("payment_mode"),
+            p_photo_url:photo_url,
+            p_signature_url:signature_url,
+            p_aadhar_url:aadhar_url,
+            p_form_url:form_url,
+            p_land_record_url:land_record_url,
+            p_bank_passbook_url:bank_passbook_url,
+            p_utr_number:getValue("payment_mode") === "UPI" ? getValue("utr_number") : null,
+            p_joining_date:getValue("joining_date"),
+            p_payment_confirmed:true
+        });
+
+        if(error) throw new Error(error.message);
+        if(data && data.success === false) throw new Error(data.message || data.error || "Registration failed.");
+
+        let registrationNumber = data;
+        if(typeof data === "object" && data !== null){
+            registrationNumber =
+                data.registration_number ||
+                data.registration_no ||
+                data.reg_no ||
+                data.id ||
+                JSON.stringify(data);
+        }
+
+        const paymentConfirmedAt =
+            (data && typeof data === "object" && data.payment_confirmed_at) ||
+            new Date().toISOString();
+
+        currentFarmerData = {
+            registration_no: String(registrationNumber),
+            name: getValue("name"),
+            father_name: getValue("father_name"),
+            mobile: getValue("mobile"),
+            village,
+            panchayat,
+            block,
+            district: "Ranchi",
+            state: "Jharkhand",
+            payment_mode: getValue("payment_mode"),
+            status: "Pending Officer Approval",
+            mis_payment_confirmed: true,
+            mis_payment_confirmed_at: paymentConfirmedAt,
+            mis_registered_by_accountant_id:
+                (data && typeof data === "object" && data.accountant_id) ||
+                currentAccountant?.accountant_id || "",
+            mis_registered_by_accountant_name:
+                (data && typeof data === "object" && data.accountant_name) ||
+                currentAccountant?.name || ""
+        };
+        showMessage(
+            "MIS Registration Successful!" +
+            "<div class='registration'>" + escapePreview(registrationNumber) + "</div>" +
+            "<div class='status-box'>Status: Pending Officer Approval</div>" +
+            "<br>किसान का आवेदन सीधे Officer Dashboard में भेज दिया गया है।" +
+            "<br><br>भुगतान की रसीद प्राप्त करने के लिए नीचे Print Receipt दबाएँ।" +
+            "<br><br><button type='button' onclick='openPaymentReceipt()' style='padding:10px 16px;background:#166534;color:#fff;border:0;border-radius:7px'>🧾 Payment Receipt Print / Download</button>" +
+            "<br><br>Accountant ID: " + escapePreview(currentAccountant?.accountant_id || "-"),
+            "success"
+        );
+
+        document.getElementById("previewPanel").style.display = "none";
+        form.style.display = "block";
+        form.reset();
+        document.getElementById("misPaymentConfirmed").checked = false;
+        resetSelect(panchayatSelect,"Select Panchayat");
+        resetSelect(villageSelect,"Select Village");
+        panchayatSelect.disabled = true;
+        villageSelect.disabled = true;
+        areaInfo.style.display = "none";
+        previewReady = false;
+
+        window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
+
+    }catch(error){
+        console.error(error);
+        showMessage("Registration failed:<br>" + escapePreview(error.message),"error");
+        finalBtn.disabled = false;
+        editBtn.disabled = false;
+        finalBtn.textContent = "✅ Submit Final";
+    }
+}
+
+
+
+const MEMBERSHIP_FEE = 1000;
+function getReceiptNumber(registrationNo){
+
+    const value =
+        String(registrationNo || "").trim();
+
+    if(!value){
+        return "CBMS/RCPT/2026/--";
+    }
+
+    /*
+        CBMS/2026/05 -> CBMS/RCPT/2026/05
+    */
+    const parts = value.split("/");
+
+    if(parts.length >= 3){
+        return "CBMS/RCPT/" + parts.slice(1).join("/");
+    }
+
+    return "CBMS/RCPT/" + value;
+}
+
+
+function formatReceiptDate(value){
+
+    if(!value){
+        return new Date().toLocaleDateString("en-IN");
+    }
+
+    const date = new Date(value);
+
+    if(isNaN(date.getTime())){
+        return String(value);
+    }
+
+    return date.toLocaleDateString("en-IN");
+}
+
+
+function escapeReceiptHtml(value){
+
+    return String(value ?? "")
+        .replace(/&/g,"&amp;")
+        .replace(/</g,"&lt;")
+        .replace(/>/g,"&gt;")
+        .replace(/"/g,"&quot;")
+        .replace(/'/g,"&#039;");
+}
+
+
+async function getStorageSecureUrl(path){
+
+    if(!path){
+        return "";
+    }
+
+    const value = String(path).trim();
+
+    if(!value){
+        return "";
+    }
+
+    // Legacy full URLs are left unchanged.
+    if(/^https?:\/\//i.test(value)){
+        return value;
+    }
+
+    const { data, error } = await db.storage
+        .from("farmer-documents")
+        .createSignedUrl(value, 300);
+
+    if(error){
+        console.error("Signed photo URL error:", error);
+        return "";
+    }
+
+    return data && data.signedUrl
+        ? data.signedUrl
+        : "";
+}
+
+
+function getQrCodeUrl(text){
+
+    return "https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=" +
+        encodeURIComponent(text || "CBMS");
+}
+
+
+function openPaymentReceipt(){
+
+    if(!currentFarmerData){
+
+        alert("पहले किसान का Status देखें।");
+
+        return;
+    }
+
+
+    const farmer =
+        currentFarmerData;
+
+    if(!farmer.mis_payment_confirmed){
+        alert("Payment confirmation available nahi hai.");
+        return;
+    }
+
+    const receiptNo =
+        getReceiptNumber(
+            farmer.registration_no
+        );
+
+    const receiptDate =
+        formatReceiptDate(farmer.mis_payment_confirmed_at);
+
+    const receiptQrText =
+        "CBMS PAYMENT RECEIPT\n" +
+        "Receipt No: " + receiptNo + "\n" +
+        "Registration No: " + (farmer.registration_no || "-") + "\n" +
+        "Farmer Name: " + (farmer.name || "-") + "\n" +
+        "Mobile: " + (farmer.mobile || "-") + "\n" +
+        "Status: " + (farmer.status || "-") + "\n" +
+        "Date: " + receiptDate + "\n" +
+        "Fee: Rs. " + MEMBERSHIP_FEE + "\nReceived By: " + (farmer.mis_registered_by_accountant_id || "-");
+
+    const receiptQrUrl =
+        getQrCodeUrl(receiptQrText);
+
+    const printWindow =
+        window.open(
+            "",
+            "_blank",
+            "width=900,height=900"
+        );
+
+
+    if(!printWindow){
+
+        alert(
+            "Popup blocked है। Browser में popup allow करके दोबारा कोशिश करें।"
+        );
+
+        return;
+    }
+
+
+    printWindow.document.write(`
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<title>Payment Receipt - ${escapeReceiptHtml(receiptNo)}</title>
+
+<style>*{box-sizing:border-box}
+
+body{
+    margin:0;
+    padding:20px;
+    font-family:Arial,Helvetica,sans-serif;
+    background:#eef5ef;
+    color:#111;
+}
+
+.receipt{
+    width:100%;
+    max-width:800px;
+    margin:0 auto;
+    background:#fff;
+    border:2px solid #14713c;
+    border-radius:12px;
+    overflow:hidden;
+}
+
+.receipt-header{
+    padding:16px 20px;
+    display:flex;
+    align-items:center;
+    gap:15px;
+    background:
+        linear-gradient(
+            90deg,
+            #f5fff6,
+            #ffffff,
+            #edf9ef
+        );
+    border-bottom:1px solid #b9d9c3;
+}
+
+.receipt-header img{
+    width:86px;
+    height:86px;
+    object-fit:contain;
+    border-radius:50%;
+    flex-shrink:0;
+}
+
+.company{
+    flex:1;
+    text-align:center;
+}
+
+.company h1{
+    margin:0;
+    color:#075b2d;
+    font-size:27px;
+    line-height:1.2;
+}
+
+.company p{
+    margin:6px 0 0;
+    font-size:13px;
+}
+
+.receipt-title{
+    background:#08622f;
+    color:#fff;
+    text-align:center;
+    padding:12px 15px;
+}
+
+.receipt-title h2{
+    margin:0;
+    font-size:25px;
+}
+
+.receipt-title p{
+    margin:4px 0 0;
+    font-size:15px;
+}
+
+.receipt-body{
+    padding:22px;
+}
+
+.meta{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px 22px;
+    margin-bottom:18px;
+}
+
+.meta-row{
+    display:grid;
+    grid-template-columns:145px 1fr;
+    gap:8px;
+    padding:6px 0;
+}
+
+.meta-row strong{
+    color:#1f2937;
+}
+
+.amount-table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:15px;
+}
+
+.amount-table th,
+.amount-table td{
+    border:1px solid #b7cdbf;
+    padding:10px;
+}
+
+.amount-table th{
+    background:#0b6b36;
+    color:#fff;
+}
+
+.amount-table .amount{
+    text-align:right;
+    font-weight:bold;
+}
+
+.total-row td{
+    background:#eff8f1;
+    font-size:17px;
+    font-weight:bold;
+}
+
+.words{
+    margin-top:16px;
+    padding:10px 12px;
+    border:1px solid #d9e6dd;
+    background:#fbfefc;
+    border-radius:6px;
+}
+
+.note{
+    margin-top:18px;
+    padding:12px;
+    border:1px solid #e7c765;
+    background:#fff9df;
+    border-radius:7px;
+    font-size:13px;
+    line-height:1.55;
+}
+
+.receipt-verify{
+    margin-top:20px;
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:18px;
+    padding:14px;
+    border:1px dashed #b9cbbd;
+    background:#f8fcf9;
+    border-radius:8px;
+}
+
+.receipt-verify-text{
+    flex:1;
+    font-size:13px;
+    line-height:1.6;
+}
+
+.receipt-qr-box{
+    width:180px;
+    text-align:center;
+    flex-shrink:0;
+}
+
+.receipt-qr-box img{
+    width:150px;
+    height:150px;
+    object-fit:contain;
+    border:1px solid #cddbd1;
+    background:#fff;
+    padding:6px;
+    border-radius:8px;
+}
+
+.receipt-qr-box small{
+    display:block;
+    margin-top:6px;
+    color:#555;
+}
+
+.signatures{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:60px;
+    margin-top:55px;
+    text-align:center;
+}
+
+.sign-line{
+    border-top:1px solid #333;
+    padding-top:6px;
+    font-weight:bold;
+}
+
+.footer{
+    margin-top:25px;
+    background:#075b2d;
+    color:#fff;
+    text-align:center;
+    padding:10px;
+    font-size:12px;
+}
+
+.print-actions{
+    max-width:800px;
+    margin:15px auto 0;
+    display:flex;
+    justify-content:center;
+    gap:10px;
+}
+
+.print-actions button{
+    border:0;
+    padding:11px 18px;
+    border-radius:6px;
+    cursor:pointer;
+    font-size:14px;    font-weight:bold;
+}
+
+.print-btn{
+    background:#0b6f9f;
+    color:#fff;
+}
+
+.close-btn{
+    background:#6c757d;
+    color:#fff;
+}
+
+@media print{
+
+    body{
+        background:#fff;
+        padding:0;
+    }
+
+    .print-actions{
+        display:none;
+    }
+
+    .receipt{
+        border:1px solid #14713c;
+        max-width:none;
+    }
+}
+@media(max-width:650px){
+
+    .receipt-header{
+        flex-direction:column;
+    }
+
+    .company h1{
+        font-size:21px;
+    }
+
+    .meta{
+        grid-template-columns:1fr;
+    }
+
+    .meta-row{
+        grid-template-columns:125px 1fr;
+    }
+
+    .receipt-verify{
+        flex-direction:column;
+        align-items:center;
+    }
+
+    .receipt-qr-box{
+        width:100%;
+    }
+
+    .signatures{
+        grid-template-columns:1fr;
+        gap:45px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="receipt">
+
+    <div class="receipt-header">
+
+        <img
+            src="logo.png"
+            alt="CBMS Logo"
+        >
+
+        <div class="company">
+
+            <h1>
+                Chanho Birsa Munda Sangathan
+                Producer Company Limited
+            </h1>
+
+            <p>
+                Vill-Hutar, P.O.-Tangar, P.S.-Chanho,
+                Ranchi, Jharkhand
+            </p>
+
+        </div>
+
+    </div>
+
+    <div class="receipt-title">
+
+        <h2>PAYMENT RECEIPT</h2>
+
+        <p>भुगतान रसीद</p>
+
+    </div>
+
+    <div class="receipt-body">
+
+        <div class="meta">
+
+            <div class="meta-row">
+                <strong>Receipt No.</strong>
+                <span>${escapeReceiptHtml(receiptNo)}</span>
+            </div>
+
+            <div class="meta-row">
+                <strong>Date</strong>
+                <span>${escapeReceiptHtml(receiptDate)}</span>
+            </div>
+
+            <div class="meta-row">
+                <strong>Received From</strong>
+                <span>${escapeReceiptHtml(farmer.name || "-")}</span>
+            </div>
+
+            <div class="meta-row">
+                <strong>Registration No.</strong>
+                <span>${escapeReceiptHtml(farmer.registration_no || "-")}</span>
+            </div>
+
+            <div class="meta-row">
+                <strong>Mobile No.</strong>
+                <span>${escapeReceiptHtml(farmer.mobile || "-")}</span>
+            </div>
+
+            <div class="meta-row">
+                <strong>Village</strong>
+                <span>${escapeReceiptHtml(farmer.village || "-")}</span>
+            </div>
+
+            <div class="meta-row">
+                <strong>Panchayat</strong>
+                <span>${escapeReceiptHtml(farmer.panchayat || "-")}</span>
+            </div>
+
+            <div class="meta-row">
+                <strong>Block</strong>
+                <span>${escapeReceiptHtml(farmer.block || "-")}</span>
+            </div>
+
+        </div>
+
+
+        <table class="amount-table">
+
+            <thead>
+                <tr>
+                    <th style="width:70px;">Sl No.</th>
+                    <th>Particulars</th>
+                    <th style="width:170px;">Amount (₹)</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                <tr>
+                    <td style="text-align:center;">1</td>
+                    <td>FPO Membership Fee</td>
+                    <td class="amount">
+                        ${MEMBERSHIP_FEE.toLocaleString("en-IN")}.00
+                    </td>
+                </tr>
+
+                <tr class="total-row">
+                    <td colspan="2" style="text-align:right;">
+                        Total Amount (₹)
+                    </td>
+                    <td class="amount">
+                        ${MEMBERSHIP_FEE.toLocaleString("en-IN")}.00
+                    </td>
+                </tr>
+
+            </tbody>
+
+        </table>
+
+
+        <div class="words">
+            <strong>Amount in Words:</strong>
+            Rupees One Thousand Only
+        </div>
+
+
+        <div class="note">
+
+            <strong>Note:</strong><br>
+
+            • यह रसीद FPO सदस्यता शुल्क के लिए जारी की गई है।<br>
+            • यह रसीद ₹1,000 सदस्यता शुल्क प्राप्त होने और MIS Registration दर्ज होने पर जारी की गई है।\n            • किसान का आवेदन अभी Officer के Final Approval के लिए लंबित है।<br>
+            • भविष्य में सत्यापन के लिए Registration Number सुरक्षित रखें।
+
+        </div>
+
+
+        <div class="receipt-verify">
+
+            <div class="receipt-verify-text">
+                <strong>QR Verification</strong><br>
+                इस QR Code में Receipt No., Registration No., Farmer Name, Mobile, Status और भुगतान प्राप्ति की तारीख encode की गई है।
+                भविष्य में verification के लिए इस QR को scan किया जा सकता है।
+            </div>
+
+            <div class="receipt-qr-box">
+                <img src="${receiptQrUrl}" alt="Receipt QR Code">
+                <small>Scan for receipt details</small>
+            </div>
+
+        </div>
+
+
+        <div class="signatures">
+
+            <div>
+                <div class="sign-line">
+                    Received By
+                </div>
+                <small>For CBMS</small>
+            </div>
+
+            <div>
+                <div class="sign-line">
+                    Authorised Signatory
+                </div>
+                <small>
+                    Chanho Birsa Munda Sangathan Producer Company Limited
+                </small>
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="footer">
+        Farmer Membership Payment Receipt •
+        ${escapeReceiptHtml(farmer.registration_no || "")}
+    </div>
+
+</div>
+
+
+<div class="print-actions">
+
+    <button
+        class="print-btn"
+        onclick="window.print()"
+    >        🖨 Print / Save as PDF
+    </button>
+
+    <button
+        class="close-btn"
+        onclick="window.close()"
+    >
+        Close
+    </button>
+
+</div>
+
+</body>
+</html>
+    `);
+
+
+    printWindow.document.close();
+
+}
+
+
+
+</script>
+
+</body>
+</html>

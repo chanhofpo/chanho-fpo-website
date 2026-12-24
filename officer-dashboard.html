@@ -1495,9 +1495,9 @@ async function loadFarmers(){
 
                 return (
                     s === "verified" ||
-                    s.includes(
-                        "pending officer"
-                    )
+                    s.includes("pending officer") ||
+                    s === "pending admin verification" ||
+                    s === "pending block coordinator verification"
                 );
 
             }
@@ -1848,11 +1848,10 @@ function renderOfficerFarmers(farmers){
 
 
             const canDecide =
-                statusLower ===
-                "verified" ||
-                statusLower.includes(
-                    "pending officer"
-                );
+                statusLower === "verified" ||
+                statusLower.includes("pending officer") ||
+                statusLower === "pending admin verification" ||
+                statusLower === "pending block coordinator verification";
 
 
             let actionHtml = "";
@@ -2560,9 +2559,9 @@ async function approveFarmerByIndex(index){
 
     if(
         status !== "verified" &&
-        !status.includes(
-            "pending officer"
-        )
+        !status.includes("pending officer") &&
+        status !== "pending admin verification" &&
+        status !== "pending block coordinator verification"
     ){
 
         showError(
@@ -2590,7 +2589,7 @@ async function approveFarmerByIndex(index){
         currentOfficer &&
         currentOfficer.officer_id
         ? currentOfficer.officer_id
-        : "CBMS/OFF/7643970915";
+        : null;
 
 
     const {
@@ -2598,7 +2597,7 @@ async function approveFarmerByIndex(index){
         error
     } =
     await db.rpc(
-        "officer_farmer_decision",
+        "cbms_officer_farmer_decision_direct",
         {
             p_registration_no:
                 registrationNo,
@@ -2675,13 +2674,13 @@ function openRejectByIndex(index){
 
     if(
         status !== "verified" &&
-        !status.includes(
-            "pending officer"
-        )
+        !status.includes("pending officer") &&
+        status !== "pending admin verification" &&
+        status !== "pending block coordinator verification"
     ){
 
         showError(
-            "This farmer is not pending Officer approval."
+            "This farmer is not awaiting Officer decision."
         );
 
         return;
@@ -2755,7 +2754,7 @@ async function confirmReject(){
         currentOfficer &&
         currentOfficer.officer_id
         ? currentOfficer.officer_id
-        : "CBMS/OFF/7643970915";
+        : null;
 
 
     const {
@@ -2763,7 +2762,7 @@ async function confirmReject(){
         error
     } =
     await db.rpc(
-        "officer_farmer_decision",
+        "cbms_officer_farmer_decision_direct",
         {
             p_registration_no:
                 rejectRegistrationNo,

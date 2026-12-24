@@ -98,7 +98,7 @@ input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-ra
   <div class="nav">
     <button class="active" onclick="showPanel('homePanel',this,'Dashboard')">🏠 Dashboard</button>
     <button onclick="showPanel('adminRegPanel',this,'Admin Registration')">👤 Admin Registration</button>
-    <button onclick="showPanel('farmerVerifyPanel',this,'Farmer Edit & Verification');loadFarmers()">✅ Farmer Edit & Verification</button>
+    <button onclick="showPanel('farmerVerifyPanel',this,'Farmer Data');loadFarmers()">👨‍🌾 Farmer Data</button>
     <button onclick="showPanel('assignPanel',this,'Admin Assignment');loadAdmins();loadAssignments()">📍 Admin Assignment</button>
     <button onclick="showPanel('dataPanel',this,'Data List');loadAllDataLists()">📋 Data List</button>
     <button onclick="showPanel('performancePanel',this,'Admin Performance');loadPerformance()">📊 Admin Performance</button>
@@ -210,10 +210,10 @@ input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-ra
 
 
 <section id="farmerVerifyPanel" class="panel">
-<div class="section"><h2>Farmer Data Edit & Verification</h2>
-<div class="note" style="margin-bottom:12px">Is section me registered Farmer ki details Edit aur eligible Farmer ko Verify karke Officer Approval ke liye bhej sakte hain. Naya Farmer Registration yahan available nahi hai.</div>
+<div class="section"><h2>Block-wise Farmer Data</h2>
+<div class="note" style="margin-bottom:12px">Yahan aap apne assigned Block ke sabhi Panchayat ke Farmer Records dekh sakte hain. Farmer Registration aur Verification ka adhikar yahan nahi hai; final approval Officer karega.</div>
 <div class="filters"><input id="fvSearch" placeholder="Name, Reg No, Mobile, Village..." oninput="renderFarmers()"><select id="fvStatus" onchange="renderFarmers()"><option value="">All Status</option><option>Pending Admin Verification</option><option>Pending Block Coordinator Verification</option><option>Pending Officer Approval</option><option>Approved</option><option>Rejected</option></select><button class="secondary" onclick="loadFarmers()">Refresh</button></div>
-<div class="table-wrap"><table><thead><tr><th>Reg No</th><th>Name</th><th>Mobile</th><th>Panchayat</th><th>Village</th><th>Admin</th><th>Status</th><th>Action</th></tr></thead><tbody id="farmerBody"></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Reg No</th><th>Name</th><th>Mobile</th><th>Panchayat</th><th>Village</th><th>Admin</th><th>Status</th><th>View / Edit / Print</th></tr></thead><tbody id="farmerBody"></tbody></table></div>
 </div></section>
 
 
@@ -257,17 +257,6 @@ input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-ra
 </main>
 </div></div>
 
-<div id="editModal" class="modal"><div class="modal-box"><span class="close" onclick="closeEdit()">×</span><h2>Edit Farmer</h2><input id="efId" type="hidden">
-<div class="grid">
-<div><label>Name *</label><input id="efName"></div><div><label>Father/Husband</label><input id="efFather"></div><div><label>DOB</label><input id="efDob" type="date"></div>
-<div><label>Gender</label><select id="efGender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></div>
-<div><label>Mobile</label><input id="efMobile"></div><div><label>Aadhaar</label><input id="efAadhaar"></div>
-<div><label>Panchayat</label><input id="efPanchayat"></div><div><label>Village</label><input id="efVillage"></div>
-<div><label>Crop</label><input id="efCrop"></div><div><label>Land</label><input id="efLand"></div><div><label>Category</label><input id="efCategory"></div>
-<div><label>Bank</label><input id="efBank"></div><div><label>Branch</label><input id="efBranch"></div><div><label>Account No</label><input id="efAccount"></div>
-<div><label>IFSC</label><input id="efIfsc"></div><div><label>Payment Mode</label><input id="efPayment"></div>
-<div class="span-3"><label>Address</label><textarea id="efAddress"></textarea></div>
-</div><br><button class="primary" onclick="saveFarmerEdit()">Save Changes</button></div></div>
 
 <script>
 const SUPABASE_URL="https://unqihzayhrpmtdxrjiyy.supabase.co";
@@ -971,7 +960,7 @@ function cbmsFarmerRegReset(clearResult=true){
 }
 
 async function loadFarmers(){
-  try{farmers=arr(await rpc("cbms_block_farmer_list",{p_block:activeBlock}));renderFarmers()}
+  try{farmers=arr(await rpc("cbms_coordinator_block_farmer_list",{p_block:activeBlock}));renderFarmers()}
   catch(e){msg(e.message,"error")}
 }
 
@@ -987,73 +976,12 @@ function renderFarmers(){
     <td>${esc(f.panchayat)}</td><td>${esc(f.village)}</td><td>${esc(f.admin_id||"-")}</td>
     <td><span class="badge ${statusBadge(f.status)}">${esc(f.status||"-")}</span></td>
     <td>
-    <button type="button" class="small edit" data-edit-farmer-id="${esc(f.id)}">Edit</button>
     <button type="button" class="small" style="background:#198754;color:#fff" onclick="cbmsViewFarmer('${esc(f.id)}')">👁 View</button>
     <button type="button" class="small" style="background:#075e88;color:#fff" onclick="cbmsPrintFarmer('${esc(f.id)}')">📄 Print / PDF</button>
-    ${!["approved","rejected","pending officer approval","verified"].includes(String(f.status||"").trim().toLowerCase())?`<button class="small verify" onclick="verifyFarmer('${f.id}')">Verify</button>`:""}
+    
   </td>
   </tr>`).join(""):'<tr><td colspan="8">No farmer found.</td></tr>';
 }
-
-// Farmer Edit button: match IDs safely even if API returns a different JS type.
-// Event delegation also keeps Edit working after the farmer table is refreshed.
-document.getElementById("farmerBody").addEventListener("click",function(event){
-  const button=event.target.closest("button[data-edit-farmer-id]");
-  if(!button) return;
-  event.preventDefault();
-  openEdit(button.dataset.editFarmerId);
-});
-
-function openEdit(id){
-  const requestedId=String(id??"").trim();
-  const f=farmers.find(x=>String(x.id??"").trim()===requestedId);
-  if(!requestedId||!f){
-    msg("Edit nahi khula: Farmer record nahi mila. Farmer list Refresh karein.","error");
-    return;
-  }
-  const modal=document.getElementById("editModal");
-  if(!modal){
-    msg("Edit form nahi mila. Dashboard file check karein.","error");
-    return;
-  }
-  modal.style.display="block";
-  const map={efId:f.id,efName:f.name,efFather:f.father_name,efDob:f.date_of_birth,efGender:f.gender,efMobile:f.mobile,efAadhaar:f.aadhar_number,efPanchayat:f.panchayat,efVillage:f.village,efCrop:f.crop,efLand:f.land,efCategory:f.category,efBank:f.bank_name,efBranch:f.bank_branch,efAccount:f.account_number,efIfsc:f.ifsc_code,efPayment:f.payment_mode,efAddress:f.address};
-  Object.entries(map).forEach(([fieldId,value])=>{
-    const el=document.getElementById(fieldId);
-    if(!el){console.warn("Missing edit field:",fieldId);return;}
-    el.value=el.type==="date"?String(value??"").slice(0,10):(value??"");
-  });
-  modal.scrollTop=0;
-}
-function closeEdit(){document.getElementById("editModal").style.display="none"}
-
-async function saveFarmerEdit(){
-  try{
-    await rpc("cbms_block_update_farmer",{
-      p_block:activeBlock,
-      p_farmer_id:document.getElementById("efId").value,
-      p_name:document.getElementById("efName").value.trim(),
-      p_father_name:document.getElementById("efFather").value.trim(),
-      p_date_of_birth:document.getElementById("efDob").value||null,
-      p_gender:document.getElementById("efGender").value,
-      p_mobile:document.getElementById("efMobile").value.trim(),
-      p_aadhar_number:document.getElementById("efAadhaar").value.trim(),
-      p_panchayat:document.getElementById("efPanchayat").value.trim(),
-      p_village:document.getElementById("efVillage").value.trim(),
-      p_address:document.getElementById("efAddress").value.trim(),
-      p_crop:document.getElementById("efCrop").value.trim(),
-      p_land:document.getElementById("efLand").value.trim(),
-      p_category:document.getElementById("efCategory").value.trim(),
-      p_bank_name:document.getElementById("efBank").value.trim(),
-      p_bank_branch:document.getElementById("efBranch").value.trim(),
-      p_account_number:document.getElementById("efAccount").value.trim(),
-      p_ifsc_code:document.getElementById("efIfsc").value.trim(),
-      p_payment_mode:document.getElementById("efPayment").value.trim()
-    });
-    closeEdit();msg("Farmer data updated.");await loadFarmers();
-  }catch(e){msg("Update failed: "+e.message,"error")}
-}
-
 
 /* ================= FARMER DETAILS / A4 PRINT ================= */
 let cbmsSelectedFarmerForPrint = null;
@@ -1129,6 +1057,8 @@ async function cbmsPrintFarmer(id){
 }
 async function cbmsPrintFarmerFromModal(){ if(cbmsSelectedFarmerForPrint)await cbmsPrintFarmer(cbmsSelectedFarmerForPrint.id); }
 async function verifyFarmer(id){
+  msg("Block Coordinator ke liye Farmer Verification band hai. Final approval Officer karega.","error"); return;
+  /* legacy implementation retained but unreachable */
   const farmer=farmers.find(f=>String(f.id)===String(id));
   if(!farmer){msg("Farmer record nahi mila.","error");return}
   const status=String(farmer.status||"").trim().toLowerCase();
