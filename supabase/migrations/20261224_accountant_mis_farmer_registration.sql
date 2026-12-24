@@ -181,9 +181,23 @@ GRANT EXECUTE ON FUNCTION public.cbms_accountant_mis_register_farmer(text,text,d
 -- Retire the legacy public/Admin/BC registration RPC signatures. The new
 -- Accountant-only MIS RPC above is the only registration entry point after
 -- the coordinated UI migration is deployed.
-REVOKE ALL ON FUNCTION public.register_farmer_auto(text,text,date,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text) FROM PUBLIC, anon, authenticated;
-
-REVOKE ALL ON FUNCTION public.register_farmer_auto(text,text,date,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,text,date) FROM PUBLIC, anon, authenticated;
+-- Revoke every overload, including older signatures that may still be callable.
+DO $register_rpc$
+DECLARE
+    fn record;
+BEGIN
+    FOR fn IN
+        SELECT p.oid::regprocedure AS signature
+          FROM pg_proc p
+          JOIN pg_namespace n ON n.oid = p.pronamespace
+         WHERE n.nspname = 'public'
+           AND p.proname = 'register_farmer_auto'
+           AND p.prokind = 'f'
+    LOOP
+        EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', fn.signature);
+    END LOOP;
+END;
+$register_rpc$;
 
 
 -- Admins can read every farmer in their currently assigned Panchayat(s),
@@ -245,8 +259,8 @@ BEGIN
          WHERE bc.auth_user_id = auth.uid()
            AND lower(btrim(coalesce(bc.status, ''))) = 'active'
            AND (
-                lower(btrim(coalesce(to_jsonb(bc)->>'primary_block', ''))) = lower(btrim(p_block))
-                OR COALESCE(to_jsonb(bc)->'blocks', '[]'::jsonb) ? p_block
+                lower(btrim(coalesce(bc.primary_block, ''))) = lower(btrim(p_block))
+                OR lower(btrim(coalesce(bc.block, ''))) = lower(btrim(p_block))
            )
     ) THEN
         RAISE EXCEPTION 'This Block is not assigned to the active Block Coordinator.'
@@ -268,6 +282,7 @@ GRANT EXECUTE ON FUNCTION public.cbms_coordinator_block_farmer_list(text) TO aut
 -- Farmer documents can now be uploaded only by an active Accountant session.
 -- This closes the anonymous upload path previously used by public registration.
 DROP POLICY IF EXISTS "Allow farmer document uploads" ON storage.objects;
+DROP POLICY IF EXISTS "CBMS farmer registration upload" ON storage.objects;
 CREATE POLICY "Allow active Accountant farmer document uploads"
 ON storage.objects
 FOR INSERT
