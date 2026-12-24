@@ -257,17 +257,6 @@ input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-ra
 </main>
 </div></div>
 
-<div id="editModal" class="modal"><div class="modal-box"><span class="close" onclick="closeEdit()">×</span><h2>Edit Farmer</h2><input id="efId" type="hidden">
-<div class="grid">
-<div><label>Name *</label><input id="efName"></div><div><label>Father/Husband</label><input id="efFather"></div><div><label>DOB</label><input id="efDob" type="date"></div>
-<div><label>Gender</label><select id="efGender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></div>
-<div><label>Mobile</label><input id="efMobile"></div><div><label>Aadhaar</label><input id="efAadhaar"></div>
-<div><label>Panchayat</label><input id="efPanchayat"></div><div><label>Village</label><input id="efVillage"></div>
-<div><label>Crop</label><input id="efCrop"></div><div><label>Land</label><input id="efLand"></div><div><label>Category</label><input id="efCategory"></div>
-<div><label>Bank</label><input id="efBank"></div><div><label>Branch</label><input id="efBranch"></div><div><label>Account No</label><input id="efAccount"></div>
-<div><label>IFSC</label><input id="efIfsc"></div><div><label>Payment Mode</label><input id="efPayment"></div>
-<div class="span-3"><label>Address</label><textarea id="efAddress"></textarea></div>
-</div><br><button class="primary" onclick="saveFarmerEdit()">Save Changes</button></div></div>
 
 <script>
 const SUPABASE_URL="https://unqihzayhrpmtdxrjiyy.supabase.co";
@@ -987,73 +976,12 @@ function renderFarmers(){
     <td>${esc(f.panchayat)}</td><td>${esc(f.village)}</td><td>${esc(f.admin_id||"-")}</td>
     <td><span class="badge ${statusBadge(f.status)}">${esc(f.status||"-")}</span></td>
     <td>
-    <button type="button" class="small edit" data-edit-farmer-id="${esc(f.id)}">Edit</button>
     <button type="button" class="small" style="background:#198754;color:#fff" onclick="cbmsViewFarmer('${esc(f.id)}')">👁 View</button>
     <button type="button" class="small" style="background:#075e88;color:#fff" onclick="cbmsPrintFarmer('${esc(f.id)}')">📄 Print / PDF</button>
     
   </td>
   </tr>`).join(""):'<tr><td colspan="8">No farmer found.</td></tr>';
 }
-
-// Farmer Edit button: match IDs safely even if API returns a different JS type.
-// Event delegation also keeps Edit working after the farmer table is refreshed.
-document.getElementById("farmerBody").addEventListener("click",function(event){
-  const button=event.target.closest("button[data-edit-farmer-id]");
-  if(!button) return;
-  event.preventDefault();
-  openEdit(button.dataset.editFarmerId);
-});
-
-function openEdit(id){
-  const requestedId=String(id??"").trim();
-  const f=farmers.find(x=>String(x.id??"").trim()===requestedId);
-  if(!requestedId||!f){
-    msg("Edit nahi khula: Farmer record nahi mila. Farmer list Refresh karein.","error");
-    return;
-  }
-  const modal=document.getElementById("editModal");
-  if(!modal){
-    msg("Edit form nahi mila. Dashboard file check karein.","error");
-    return;
-  }
-  modal.style.display="block";
-  const map={efId:f.id,efName:f.name,efFather:f.father_name,efDob:f.date_of_birth,efGender:f.gender,efMobile:f.mobile,efAadhaar:f.aadhar_number,efPanchayat:f.panchayat,efVillage:f.village,efCrop:f.crop,efLand:f.land,efCategory:f.category,efBank:f.bank_name,efBranch:f.bank_branch,efAccount:f.account_number,efIfsc:f.ifsc_code,efPayment:f.payment_mode,efAddress:f.address};
-  Object.entries(map).forEach(([fieldId,value])=>{
-    const el=document.getElementById(fieldId);
-    if(!el){console.warn("Missing edit field:",fieldId);return;}
-    el.value=el.type==="date"?String(value??"").slice(0,10):(value??"");
-  });
-  modal.scrollTop=0;
-}
-function closeEdit(){document.getElementById("editModal").style.display="none"}
-
-async function saveFarmerEdit(){
-  try{
-    await rpc("cbms_block_update_farmer",{
-      p_block:activeBlock,
-      p_farmer_id:document.getElementById("efId").value,
-      p_name:document.getElementById("efName").value.trim(),
-      p_father_name:document.getElementById("efFather").value.trim(),
-      p_date_of_birth:document.getElementById("efDob").value||null,
-      p_gender:document.getElementById("efGender").value,
-      p_mobile:document.getElementById("efMobile").value.trim(),
-      p_aadhar_number:document.getElementById("efAadhaar").value.trim(),
-      p_panchayat:document.getElementById("efPanchayat").value.trim(),
-      p_village:document.getElementById("efVillage").value.trim(),
-      p_address:document.getElementById("efAddress").value.trim(),
-      p_crop:document.getElementById("efCrop").value.trim(),
-      p_land:document.getElementById("efLand").value.trim(),
-      p_category:document.getElementById("efCategory").value.trim(),
-      p_bank_name:document.getElementById("efBank").value.trim(),
-      p_bank_branch:document.getElementById("efBranch").value.trim(),
-      p_account_number:document.getElementById("efAccount").value.trim(),
-      p_ifsc_code:document.getElementById("efIfsc").value.trim(),
-      p_payment_mode:document.getElementById("efPayment").value.trim()
-    });
-    closeEdit();msg("Farmer data updated.");await loadFarmers();
-  }catch(e){msg("Update failed: "+e.message,"error")}
-}
-
 
 /* ================= FARMER DETAILS / A4 PRINT ================= */
 let cbmsSelectedFarmerForPrint = null;
