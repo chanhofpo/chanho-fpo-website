@@ -971,7 +971,7 @@ function cbmsFarmerRegReset(clearResult=true){
 }
 
 async function loadFarmers(){
-  try{farmers=arr(await rpc("cbms_block_farmer_list",{p_block:activeBlock}));renderFarmers()}
+  try{farmers=arr(await rpc("cbms_coordinator_block_farmer_list",{p_block:activeBlock}));renderFarmers()}
   catch(e){msg(e.message,"error")}
 }
 
