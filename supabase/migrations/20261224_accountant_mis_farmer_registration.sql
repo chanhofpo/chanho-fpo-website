@@ -217,14 +217,9 @@ BEGIN
            AND lower(btrim(coalesce(aa.status, ''))) = 'active'
          WHERE a.auth_user_id = auth.uid()
            AND lower(btrim(coalesce(a.status, ''))) = 'active'
-           AND (
-                f.admin_id = a.admin_id
-                OR (
-                    aa.admin_id IS NOT NULL
-                    AND lower(btrim(coalesce(aa.block, ''))) = lower(btrim(coalesce(f.block, '')))
-                    AND lower(btrim(coalesce(aa.panchayat, ''))) = lower(btrim(coalesce(f.panchayat, '')))
-                )
-           )
+           AND aa.admin_id IS NOT NULL
+           AND lower(btrim(coalesce(aa.block, ''))) = lower(btrim(coalesce(f.block, '')))
+           AND lower(btrim(coalesce(aa.panchayat, ''))) = lower(btrim(coalesce(f.panchayat, '')))
      )
      ORDER BY f.registered_at DESC NULLS LAST;
 END;
