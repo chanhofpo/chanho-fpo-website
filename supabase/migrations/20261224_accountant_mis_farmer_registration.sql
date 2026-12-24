@@ -92,6 +92,18 @@ BEGIN
           USING ERRCODE = '22023';
     END IF;
 
+    IF NOT EXISTS (
+        SELECT 1
+          FROM public.location_master lm
+         WHERE lower(btrim(coalesce(lm.block, ''))) = lower(btrim(coalesce(p_block, '')))
+           AND lower(btrim(coalesce(lm.panchayat, ''))) = lower(btrim(coalesce(p_panchayat, '')))
+           AND lower(btrim(coalesce(lm.village, ''))) = lower(btrim(coalesce(p_village, '')))
+           AND lower(btrim(coalesce(lm.status, 'active'))) = 'active'
+    ) THEN
+        RAISE EXCEPTION 'Selected Block, Panchayat and Village are not an active CBMS location.'
+          USING ERRCODE = '22023';
+    END IF;
+
     -- Area assignment is optional at registration time. If an Admin is assigned
     -- now, retain that relationship; otherwise keep admin_id NULL so the Officer
     -- queue is not blocked and a later Panchayat assignment can include this row.
