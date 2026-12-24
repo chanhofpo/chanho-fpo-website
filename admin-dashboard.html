@@ -401,56 +401,7 @@ async function loadFarmers() {
         `<div class="loading">Loading farmers...</div>`;
 
 
-    const {
-        data,
-        error
-    } = await db
-        .from("farmer")
-        .select(`
-            id,
-            registration_no,
-            name,
-            father_name,
-            mobile,
-            gender,
-            date_of_birth,
-            village,
-            panchayat,
-            block,
-            district,
-            state,
-            crop,
-            land,
-            category,
-            address,
-            status,
-            aadhar_number,
-            bank_name,
-            bank_branch,
-            account_number,
-            ifsc_code,
-            payment_mode,
-            photo_url,
-            signature_url,
-            aadhar_url,
-            form_url,
-            land_record_url,
-            admin_id,
-            registered_at,
-            joining_date,
-            admin_verified_at,
-            admin_verified_by,
-            admin_rejection_reason,
-            duplicate_warning,
-            duplicate_checked_at,
-            officer_decision_at,
-            officer_decision_by,
-            officer_rejection_reason
-        `)
-        .eq("admin_id", currentAdmin.admin_id)
-        .order("registered_at", {
-            ascending: false
-        });
+    const { data, error } = await db.rpc("cbms_admin_farmer_list");
 
 
     if (error) {
